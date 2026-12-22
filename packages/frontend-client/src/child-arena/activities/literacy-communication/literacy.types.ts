@@ -1,1 +1,6 @@
-export type { LiteracyActivityContent, LiteracyAnswer, LiteracyOption } from '@ppdk/database';
+export type {
+  LiteracyActivityContent,
+  LiteracyAnswer,
+  LiteracyOption,
+  LiteracyQuestion,
+} from '@ppdk/database';

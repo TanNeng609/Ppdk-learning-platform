@@ -1,30 +1,79 @@
 # How to Add a New Activity Type
 
-Follow these steps to add a new activity plugin without modifying `progress/`, `reporting/`, or `auth/`:
+The Activity Plugin Framework maps Assignment 1's abstract `LearningActivity` class and its specializations (`LiteracyAndCommActivity`, `NumeracyAndCognitiveActivity`, `SocialAndLivingSkillActivity`) to a uniform `ActivityPlugin<C, A>` contract.
 
-1. **Create a new activity folder**
-   Create `packages/frontend-client/src/child-arena/activities/<activity-name>/` with:
-   - `<Name>.types.ts` — content and answer TypeScript interfaces
-   - `<Name>.evaluate.ts` — pure answer evaluation function
-   - `<Name>Activity.tsx` — accessible React UI component (touch targets >= 64px, spoken audio support)
-   - `index.ts` — exports the `ActivityPlugin<C, A>` object
+Adding a new activity type requires **zero edits** to `auth/`, `progress/`, `reporting/`, `ChildBoardPage`, or `ActivityCanvas`.
 
-2. **Implement the `ActivityPlugin<C, A>` contract**
-   - `type`: unique uppercase key (e.g. `'NUMERACY'`, `'SOCIAL'`)
-   - `Component`: React component accepting `{ content, onAnswer }`
-   - `evaluate(content, answer)`: returns `{ correct: boolean; accuracy: number }`
-   - `media(content)`: returns media URLs (via `mediaUrl()`) for service worker precaching
+---
 
-3. **Register the frontend plugin**
-   Add 1 line in `packages/frontend-client/src/child-arena/activities/registry.ts`:
-   ```ts
-   registerFrontendActivityPlugin(yourPlugin);
+## 1. Create a New Activity Folder
+
+Create `packages/frontend-client/src/child-arena/activities/<activity-name>/` with:
+- `<name>.types.ts` — TypeScript interfaces for `content` (`C`) and `answer` (`A`)
+- `<name>.evaluate.ts` — pure answer evaluation function (`evaluate(content, answer)`)
+- `<Name>Activity.tsx` — accessible React UI component (touch targets `>= 64px`, spoken audio support, high contrast)
+- `index.ts` — exports the `ActivityPlugin<C, A>` object
+
+---
+
+## 2. Implement the `ActivityPlugin<C, A>` Contract
+
+```ts
+export interface ActivityPlugin<C = Record<string, unknown>, A = unknown> {
+  type: string; // Unique discriminator, e.g. 'NUMERACY', 'SOCIAL'
+  Component: React.FC<{ content: C; onAnswer(a: A): void }>;
+  evaluate(content: C, answer: A): { correct: boolean; accuracy: number };
+  media(content: C): string[]; // Paths resolved via mediaUrl() for PWA precaching
+  validateContent?(content: unknown): boolean; // Optional runtime guard used by ActivityCanvas
+}
+```
+
+- **Assignment 1 Mapping:**
+  - `ActivityCanvas` handles `startActivity()` timing and `submitCompletion(score, time)` via `onComplete`.
+  - `Component` handles `playAudioVisualPrompt()` and child touch interaction.
+  - `evaluate()` replaces subclass-specific evaluation methods (`evaluatePronunciation`, `evaluateCountingOrPuzzle`, `evaluateSocialChoice`).
+
+---
+
+## 3. Register on the Frontend (1 Line)
+
+In `packages/frontend-client/src/child-arena/activities/registry.ts`:
+
+```ts
+registerFrontendActivityPlugin(yourPlugin);
+```
+
+> **Note:** Registering a duplicate `type` throws an error unless `{ overwrite: true }` is explicitly passed.
+
+---
+
+## 4. Register on the Backend
+
+In `packages/backend-api/src/modules/activity/activityRegistry.ts`:
+
+```ts
+registerActivityPlugin({
+  type: 'YOUR_TYPE',
+  displayName: 'Your Activity Display Name',
+  validateContent(content) { /* return boolean */ },
+  evaluate(content, answer) { /* return { correct, accuracy } */ },
+});
+```
+
+---
+
+## 5. Test & Verify Zero Cross-Module Edits
+
+1. Add unit tests for `evaluate()`, `media()`, and `getActivityPlugin('<YOUR_TYPE>')` (see `activities/__tests__/registry.test.ts`).
+2. Run:
+   ```bash
+   npm run lint
+   npm run typecheck
+   npm test
+   npm run build
    ```
-
-4. **Register the backend plugin**
-   Add 1 registration in `packages/backend-api/src/modules/activity/activityRegistry.ts` with `validateContent` and `evaluate`.
-
-5. **Test the new activity**
-   - Add unit tests for `evaluate()` and `getActivityPlugin('<TYPE>')` (see `activities/__tests__/registry.test.ts`).
-   - Run `npm test`, `npm run lint`, and `npm run typecheck`.
-   - Verify `git diff --stat` shows `0` lines changed in `progress/`, `reporting/`, and `auth/`.
+3. Verify isolation for Modifiability evidence:
+   ```bash
+   git diff --stat main...HEAD
+   ```
+   Confirm `0` lines changed in `packages/backend-api/src/modules/auth/`, `progress/`, and `reporting/`.

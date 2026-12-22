@@ -1,13 +1,18 @@
 import { describe, it, expect, vi } from 'vitest';
 import { ActivityService } from '../activityService';
 import { ActivityRepository } from '../activityRepository';
-import { getActivityPlugin, registerActivityPlugin } from '../activityRegistry';
+import {
+  getActivityPlugin,
+  listRegisteredActivityTypes,
+  registerActivityPlugin,
+} from '../activityRegistry';
 
 describe('ActivityService & Registry', () => {
   it('registers LITERACY plugin by default', () => {
     const plugin = getActivityPlugin('LITERACY');
     expect(plugin).toBeDefined();
     expect(plugin?.type).toBe('LITERACY');
+    expect(listRegisteredActivityTypes()).toContain('LITERACY');
     expect(
       plugin?.validateContent({
         promptWord: 'CAT',
@@ -15,9 +20,13 @@ describe('ActivityService & Registry', () => {
         correctOptionId: 'cat',
       }),
     ).toBe(true);
+    expect(plugin?.evaluate({ correctOptionId: 'cat' }, { selectedOptionId: 'cat' })).toEqual({
+      correct: true,
+      accuracy: 100,
+    });
   });
 
-  it('allows registering a new activity plugin without modifying other modules', () => {
+  it('allows registering a new activity plugin and prevents accidental duplicates', () => {
     registerActivityPlugin({
       type: 'CUSTOM_DEMO',
       displayName: 'Custom Demo',
@@ -25,6 +34,26 @@ describe('ActivityService & Registry', () => {
       evaluate: () => ({ correct: true, accuracy: 100 }),
     });
     expect(getActivityPlugin('CUSTOM_DEMO')?.displayName).toBe('Custom Demo');
+
+    expect(() =>
+      registerActivityPlugin({
+        type: 'CUSTOM_DEMO',
+        displayName: 'Duplicate Demo',
+        validateContent: () => true,
+        evaluate: () => ({ correct: true, accuracy: 100 }),
+      }),
+    ).toThrow(/already registered/);
+
+    registerActivityPlugin(
+      {
+        type: 'CUSTOM_DEMO',
+        displayName: 'Updated Demo',
+        validateContent: () => true,
+        evaluate: () => ({ correct: true, accuracy: 100 }),
+      },
+      { overwrite: true },
+    );
+    expect(getActivityPlugin('CUSTOM_DEMO')?.displayName).toBe('Updated Demo');
   });
 
   it('maps assigned activities from repository to DTOs', async () => {

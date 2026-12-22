@@ -1,13 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { LearningActivityDTO } from '@ppdk/database';
+import { AttemptSubmissionDTO, LearningActivityDTO, RewardResultDTO } from '@ppdk/database';
 import { ActivityCanvas } from '../components/ActivityCanvas';
 import { RewardModal } from '../components/RewardModal';
 import { BigButton } from '../components/BigButton';
 import { HttpClient } from '../api-client/HttpClient';
+import { queueManager } from '../offline-queue/queueManager';
+import { DEMO_FALLBACK_ACTIVITIES } from './ChildBoardPage';
+
+function generateAttemptId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `attempt-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
 
 /**
  * Activity execution page hosting ActivityCanvas and RewardModal.
+ * Prepares integration hooks for LHB (POST /attempts) and TKJ (offline queue).
  * Owner: Tan Wei Neng (TWN)
  */
 export const ActivityPage: React.FC = () => {
@@ -18,16 +28,55 @@ export const ActivityPage: React.FC = () => {
     (location.state as { activity?: LearningActivityDTO } | null)?.activity ?? null;
 
   const [activity, setActivity] = useState<LearningActivityDTO | null>(stateActivity);
+  const [loading, setLoading] = useState<boolean>(!stateActivity);
   const [rewardStars, setRewardStars] = useState<number | null>(null);
+  const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const submittedRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (activity || !id) return;
+    submittedRef.current = false;
+    setRewardStars(null);
+    setLastAccuracy(null);
+    setSaveStatus(null);
+  }, [id]);
+
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+
+    const token = localStorage.getItem('ppdk_token');
+    if (!token) {
+      if (!stateActivity) {
+        const demoMatch = DEMO_FALLBACK_ACTIVITIES.find((item) => item.activity.id === id);
+        setActivity(demoMatch?.activity ?? null);
+      }
+      setLoading(false);
+      return;
+    }
+
+    setLoading(!stateActivity);
     HttpClient.get<{ activity: LearningActivityDTO }>(`/activities/${id}`)
-      .then((res) => setActivity(res.activity))
+      .then((res) => {
+        setActivity(res.activity);
+      })
       .catch(() => {
-        // Handled by empty state below
+        // Keep stateActivity if available; otherwise empty state renders
+      })
+      .finally(() => {
+        setLoading(false);
       });
-  }, [activity, id]);
+  }, [id, stateActivity]);
+
+  if (loading) {
+    return (
+      <main style={{ padding: '32px', textAlign: 'center', fontSize: '1.25rem' }}>
+        Loading activity...
+      </main>
+    );
+  }
 
   if (!activity) {
     return (
@@ -38,20 +87,83 @@ export const ActivityPage: React.FC = () => {
     );
   }
 
-  const handleComplete = (result: { correct: boolean; accuracy: number; durationSec: number }) => {
-    const stars = result.accuracy >= 85 ? 3 : result.accuracy >= 50 ? 2 : 1;
-    setRewardStars(stars);
+  const handleComplete = async (result: {
+    correct: boolean;
+    accuracy: number;
+    durationSec: number;
+  }) => {
+    // Prevent duplicate completion submissions on rapid taps
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+
+    const localStars = result.accuracy >= 85 ? 3 : result.accuracy >= 50 ? 2 : 1;
+    setLastAccuracy(result.accuracy);
+    setRewardStars(localStars);
+
+    const token = localStorage.getItem('ppdk_token');
+    if (!token) {
+      setSaveStatus('Demo Preview: attempt not saved (sign in as a child to record progress)');
+      return;
+    }
+
+    const payload: AttemptSubmissionDTO = {
+      id: generateAttemptId(),
+      activityId: activity.id,
+      accuracyScore: result.accuracy,
+      durationSec: result.durationSec,
+      completedAt: new Date().toISOString(),
+    };
+
+    try {
+      // Integration hook for LHB's Module 3 (POST /api/attempts)
+      const reward = await HttpClient.post<RewardResultDTO>('/attempts', payload);
+      if (typeof reward.starsEarned === 'number') {
+        setRewardStars(reward.starsEarned);
+      }
+      setSaveStatus('Attempt saved');
+    } catch {
+      // Integration hook for TKJ's UC4 offline queue when offline or endpoint unavailable
+      await queueManager.enqueue({ ...payload, syncedFromOffline: true });
+      const queued = await queueManager.getAll();
+      const wasQueued = queued.some((item) => item.id === payload.id);
+      setSaveStatus(
+        wasQueued
+          ? 'Save pending: queued locally for sync'
+          : 'Attempt not saved (backend and offline queue unavailable)',
+      );
+    }
   };
 
   return (
     <main style={{ padding: '24px', maxWidth: '960px', margin: '0 auto' }}>
-      <div style={{ marginBottom: '16px' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          marginBottom: '16px',
+        }}
+      >
         <BigButton variant="secondary" onClick={() => navigate('/child')}>
           ← Back
         </BigButton>
+        {lastAccuracy !== null && (
+          <div style={{ textAlign: 'right' }}>
+            <span style={{ fontWeight: 700, color: '#15803d', fontSize: '1.15rem' }}>
+              Score: {lastAccuracy}%
+            </span>
+            {saveStatus && (
+              <div role="status" style={{ fontSize: '0.85rem', color: '#475569' }}>
+                {saveStatus}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      <ActivityCanvas activity={activity} onComplete={handleComplete} />
+      <ActivityCanvas activity={activity} onComplete={(res) => void handleComplete(res)} />
 
       <RewardModal
         open={rewardStars !== null}

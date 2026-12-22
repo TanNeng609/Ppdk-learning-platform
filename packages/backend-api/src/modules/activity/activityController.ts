@@ -23,7 +23,7 @@ export function createActivityController(activityService: ActivityService = defa
 
     async getActivity(req: AuthenticatedRequest, res: Response): Promise<void> {
       const activityId = String(req.params.id ?? '').trim();
-      if (!activityId || activityId.length > 100) {
+      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(activityId)) {
         res.status(400).json({ error: 'BadRequest', message: 'Invalid activity ID' });
         return;
       }
@@ -32,6 +32,17 @@ export function createActivityController(activityService: ActivityService = defa
       if (!activity) {
         res.status(404).json({ error: 'NotFound', message: 'Activity not found' });
         return;
+      }
+
+      if (req.user?.role === 'CHILD') {
+        const assigned = await activityService.isChildAssigned(req.user.sub, activityId);
+        if (!assigned) {
+          res.status(403).json({
+            error: 'Forbidden',
+            message: 'Activity is not assigned to this child',
+          });
+          return;
+        }
       }
 
       res.json({ activity });
