@@ -124,7 +124,13 @@ export const ActivityPage: React.FC = () => {
     } catch {
       // Integration hook for TKJ's UC4 offline queue when offline or endpoint unavailable
       await queueManager.enqueue({ ...payload, syncedFromOffline: true });
-      setSaveStatus('Save pending: queued locally (backend/offline sync not yet active)');
+      const queued = await queueManager.getAll();
+      const wasQueued = queued.some((item) => item.id === payload.id);
+      setSaveStatus(
+        wasQueued
+          ? 'Save pending: queued locally for sync'
+          : 'Attempt not saved (backend and offline queue unavailable)',
+      );
     }
   };
 

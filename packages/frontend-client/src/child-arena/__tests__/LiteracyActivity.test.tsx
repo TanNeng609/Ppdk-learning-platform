@@ -199,6 +199,21 @@ describe('LiteracyActivity & ActivityPage', () => {
       .spyOn(HttpClient, 'post')
       .mockRejectedValueOnce(new Error('501 Not Implemented'));
     const enqueueSpy = vi.spyOn(queueManager, 'enqueue').mockResolvedValue();
+    vi.spyOn(queueManager, 'getAll').mockImplementation(async () => {
+      const lastCall = postSpy.mock.calls[0]?.[1] as { id: string } | undefined;
+      return lastCall
+        ? [
+            {
+              id: lastCall.id,
+              activityId: 'act-lit-2',
+              accuracyScore: 100,
+              durationSec: 1,
+              completedAt: new Date().toISOString(),
+              syncedFromOffline: true,
+            },
+          ]
+        : [];
+    });
 
     await act(async () => {
       root.render(
