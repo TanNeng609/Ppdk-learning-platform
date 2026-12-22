@@ -47,10 +47,13 @@ docker compose ps   # wait until ppdk-postgres shows (healthy)
 
 ---
 
-## 5. Prisma Client, Migration & Seeding
+## 5. Prisma Client, Build Database Package, Migration & Seeding
+
+> **Important:** `@ppdk/database` exports compiled types from `dist/`. On a fresh clone, always run `npm run db:generate` and `npm run build --workspace=packages/database` before running `typecheck`, `test`, or `dev`.
 
 ```bash
 npm run db:generate
+npm run build --workspace=packages/database
 npm run db:migrate --workspace=packages/database
 npm run db:seed
 ```
