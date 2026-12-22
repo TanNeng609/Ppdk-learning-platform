@@ -18,4 +18,15 @@ export class ActivityRepository {
       where: { id: activityId },
     });
   }
+
+  async findAssignmentForChild(childId: string, activityId: string) {
+    return this.prisma.assignment.findUnique({
+      where: {
+        childId_activityId: {
+          childId,
+          activityId,
+        },
+      },
+    });
+  }
 }

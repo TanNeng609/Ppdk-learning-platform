@@ -39,6 +39,11 @@ export class ActivityService {
     };
   }
 
+  async isChildAssigned(childId: string, activityId: string): Promise<boolean> {
+    const assignment = await this.repo.findAssignmentForChild(childId, activityId);
+    return Boolean(assignment);
+  }
+
   isSupportedType(type: string): boolean {
     return Boolean(getActivityPlugin(type));
   }

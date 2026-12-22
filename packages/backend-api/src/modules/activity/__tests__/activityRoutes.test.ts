@@ -18,6 +18,7 @@ describe('Activity API Routes (Supertest)', () => {
   const mockService = {
     getAssignedActivities: vi.fn(),
     getActivityById: vi.fn(),
+    isChildAssigned: vi.fn().mockResolvedValue(true),
   } as unknown as ActivityService;
 
   const app = express();
@@ -38,6 +39,7 @@ describe('Activity API Routes (Supertest)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    (mockService.isChildAssigned as ReturnType<typeof vi.fn>).mockResolvedValue(true);
   });
 
   it('rejects unauthenticated requests with 401', async () => {
