@@ -23,10 +23,11 @@ Working PWA prototype of the PPDK Digital Learning Platform implementing the 4+1
    docker compose up -d postgres
    docker compose ps   # verify ppdk-postgres is healthy
    ```
-4. **Generate Prisma client, apply migrations, and seed demo data:**
-   *(On Windows PowerShell, use `npm.cmd` if `.ps1` script execution is restricted.)*
+4. **Generate Prisma client, build `@ppdk/database`, apply migrations, and seed demo data:**
+   *(On Windows PowerShell, use `npm.cmd` if `.ps1` script execution is restricted. `@ppdk/database` must be built before running `typecheck`, `test`, or `dev` on a fresh clone.)*
    ```bash
    npm run db:generate
+   npm run build --workspace=packages/database
    npm run db:migrate --workspace=packages/database -- --name init
    npm run db:seed
    ```
