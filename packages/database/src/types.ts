@@ -85,13 +85,22 @@ export interface LiteracyOption {
   imageUrl: string;
 }
 
-export interface LiteracyActivityContent {
+export interface LiteracyQuestion {
   promptWord: string;
   spokenInstruction: string;
   options: LiteracyOption[];
   correctOptionId: string;
 }
 
+export interface LiteracyActivityContent {
+  promptWord: string;
+  spokenInstruction: string;
+  options: LiteracyOption[];
+  correctOptionId: string;
+  questions?: LiteracyQuestion[];
+}
+
 export interface LiteracyAnswer {
-  selectedOptionId: string;
+  selectedOptionId?: string;
+  answers?: Array<{ selectedOptionId: string }>;
 }

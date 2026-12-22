@@ -30,11 +30,41 @@ async function main() {
 
   // 2. Five Demo Children
   const childrenData = [
-    { id: 'child-1', fullName: 'Adam', avatarIconUrl: 'avatars/cat.svg', soundOn: true, reducedMotion: false },
-    { id: 'child-2', fullName: 'Siti', avatarIconUrl: 'avatars/rabbit.svg', soundOn: true, reducedMotion: false },
-    { id: 'child-3', fullName: 'Wei Ming', avatarIconUrl: 'avatars/panda.svg', soundOn: true, reducedMotion: true },
-    { id: 'child-4', fullName: 'Priya', avatarIconUrl: 'avatars/owl.svg', soundOn: false, reducedMotion: false },
-    { id: 'child-5', fullName: 'Haziq', avatarIconUrl: 'avatars/lion.svg', soundOn: true, reducedMotion: false },
+    {
+      id: 'child-1',
+      fullName: 'Adam',
+      avatarIconUrl: 'avatars/cat.svg',
+      soundOn: true,
+      reducedMotion: false,
+    },
+    {
+      id: 'child-2',
+      fullName: 'Siti',
+      avatarIconUrl: 'avatars/rabbit.svg',
+      soundOn: true,
+      reducedMotion: false,
+    },
+    {
+      id: 'child-3',
+      fullName: 'Wei Ming',
+      avatarIconUrl: 'avatars/panda.svg',
+      soundOn: true,
+      reducedMotion: true,
+    },
+    {
+      id: 'child-4',
+      fullName: 'Priya',
+      avatarIconUrl: 'avatars/owl.svg',
+      soundOn: false,
+      reducedMotion: false,
+    },
+    {
+      id: 'child-5',
+      fullName: 'Haziq',
+      avatarIconUrl: 'avatars/lion.svg',
+      soundOn: true,
+      reducedMotion: false,
+    },
   ];
 
   for (const child of childrenData) {
@@ -76,6 +106,28 @@ async function main() {
           { id: 'opt-bird', label: 'Bird', imageUrl: 'flashcards-svg/bird.svg' },
         ],
         correctOptionId: 'opt-cat',
+        questions: [
+          {
+            promptWord: 'CAT',
+            spokenInstruction: 'Tap the picture of the cat!',
+            options: [
+              { id: 'opt-cat', label: 'Cat', imageUrl: 'flashcards-svg/cat.svg' },
+              { id: 'opt-dog', label: 'Dog', imageUrl: 'flashcards-svg/dog.svg' },
+              { id: 'opt-bird', label: 'Bird', imageUrl: 'flashcards-svg/bird.svg' },
+            ],
+            correctOptionId: 'opt-cat',
+          },
+          {
+            promptWord: 'BIRD',
+            spokenInstruction: 'Tap the picture of the bird!',
+            options: [
+              { id: 'opt-dog', label: 'Dog', imageUrl: 'flashcards-svg/dog.svg' },
+              { id: 'opt-bird', label: 'Bird', imageUrl: 'flashcards-svg/bird.svg' },
+              { id: 'opt-cat', label: 'Cat', imageUrl: 'flashcards-svg/cat.svg' },
+            ],
+            correctOptionId: 'opt-bird',
+          },
+        ],
       },
     },
     {
