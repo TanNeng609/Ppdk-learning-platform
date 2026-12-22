@@ -1,5 +1,6 @@
 import React from 'react';
 import { literacyPlugin } from './literacy-communication';
+import { shapeMatchingPlugin } from './shape-matching';
 
 /**
  * Activity plugin contract (from Assignment 2 Implementation Plan).
@@ -42,3 +43,4 @@ export function listRegisteredPlugins(): ActivityPlugin[] {
 
 // Register built-in reference plugin (TWN)
 registerFrontendActivityPlugin(literacyPlugin);
+registerFrontendActivityPlugin(shapeMatchingPlugin);

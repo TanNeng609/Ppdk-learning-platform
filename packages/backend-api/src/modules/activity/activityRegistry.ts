@@ -54,3 +54,22 @@ registerActivityPlugin({
     return { correct, accuracy: correct ? 100 : 0 };
   },
 });
+
+registerActivityPlugin({
+  type: 'SHAPE_MATCHING',
+  displayName: 'Shape Matching (Experiment)',
+  validateContent(content: unknown): boolean {
+    if (!content || typeof content !== 'object') return false;
+    const c = content as Record<string, unknown>;
+    return typeof c.targetShape === 'string' && Array.isArray(c.options) && c.options.length > 0;
+  },
+  evaluate(content: unknown, answer: unknown): { correct: boolean; accuracy: number } {
+    if (!content || typeof content !== 'object' || !answer || typeof answer !== 'object') {
+      return { correct: false, accuracy: 0 };
+    }
+    const c = content as { targetShape?: string };
+    const a = answer as { selectedShape?: string };
+    const correct = Boolean(c.targetShape && a.selectedShape === c.targetShape);
+    return { correct, accuracy: correct ? 100 : 0 };
+  },
+});
