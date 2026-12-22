@@ -1,0 +1,10 @@
+{
+  "name": "PPDK Digital Learning Platform",
+  "short_name": "PPDK Learn",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e40af",
+  "orientation": "landscape",
+  "icons": []
+}

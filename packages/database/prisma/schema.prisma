@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CHILD
+  TEACHER
+}
+
+model UserAccount {
+  id        String   @id @default(uuid())
+  fullName  String
+  role      UserRole
+  createdAt DateTime @default(now())
+
+  teacherProfile TeacherProfile?
+  childProfile   ChildProfile?
+}
+
+model TeacherProfile {
+  userId            String @id
+  staffId           String @unique
+  email             String @unique
+  passwordHash      String
+  assignedClassroom String
+
+  user     UserAccount    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  children ChildProfile[]
+}
+
+model ChildProfile {
+  userId         String @id
+  avatarIconUrl  String
+  pinHash        String
+  failedPinCount Int    @default(0)
+  sensoryPref    Json   @default("{\"soundOn\":true,\"reducedMotion\":false}")
+  teacherId      String
+
+  user        UserAccount          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teacher     TeacherProfile       @relation(fields: [teacherId], references: [userId])
+  assignments Assignment[]
+  attempts    ActivityAttemptLog[]
+  badges      ChildBadge[]
+}
+
+model LearningActivity {
+  id              String @id @default(uuid())
+  /// Extensible activity type key (e.g. "LITERACY", "NUMERACY", "SOCIAL", or new plugin types)
+  type            String
+  title           String
+  difficultyLevel Int    @default(1)
+  audioPromptUrl  String
+  visualAssetUrl  String
+  content         Json
+
+  assignments Assignment[]
+  attempts    ActivityAttemptLog[]
+}
+
+model Assignment {
+  id              String   @id @default(uuid())
+  childId         String
+  activityId      String
+  difficultyLevel Int      @default(1)
+  assignedAt      DateTime @default(now())
+
+  child    ChildProfile     @relation(fields: [childId], references: [userId], onDelete: Cascade)
+  activity LearningActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, activityId])
+}
+
+model ActivityAttemptLog {
+  /// Client-generated UUID for idempotent offline sync
+  id                String   @id
+  childId           String
+  activityId        String
+  accuracyScore     Float
+  durationSec       Int
+  starsEarned       Int
+  completedAt       DateTime @default(now())
+  syncedFromOffline Boolean  @default(false)
+
+  child    ChildProfile     @relation(fields: [childId], references: [userId], onDelete: Cascade)
+  activity LearningActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+}
+
+model RewardBadge {
+  badgeId         String @id @default(uuid())
+  badgeTitle      String
+  badgeGraphicUrl String
+  starThreshold   Int
+
+  childBadges ChildBadge[]
+}
+
+model ChildBadge {
+  childId    String
+  badgeId    String
+  unlockedAt DateTime @default(now())
+
+  child ChildProfile @relation(fields: [childId], references: [userId], onDelete: Cascade)
+  badge RewardBadge  @relation(fields: [badgeId], references: [badgeId], onDelete: Cascade)
+
+  @@id([childId, badgeId])
+}

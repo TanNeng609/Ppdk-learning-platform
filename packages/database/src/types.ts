@@ -1,0 +1,97 @@
+/**
+ * Shared contracts for @ppdk/frontend-client and @ppdk/backend-api.
+ * Agreed on Day 1 so all 5 team members can build in parallel.
+ */
+
+export type UserRole = 'CHILD' | 'TEACHER';
+
+export type KnownActivityType = 'LITERACY' | 'NUMERACY' | 'SOCIAL';
+export type ActivityType = KnownActivityType | (string & {});
+
+export interface SensoryPreference {
+  soundOn: boolean;
+  reducedMotion: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  fullName: string;
+  role: UserRole;
+}
+
+export interface JwtPayload {
+  sub: string;
+  role: UserRole;
+  fullName: string;
+  classroom?: string;
+}
+
+export interface ChildAvatarDTO {
+  userId: string;
+  fullName: string;
+  avatarIconUrl: string;
+}
+
+export interface LearningActivityDTO<C = Record<string, unknown>> {
+  id: string;
+  type: ActivityType;
+  title: string;
+  difficultyLevel: number;
+  audioPromptUrl: string;
+  visualAssetUrl: string;
+  content: C;
+}
+
+export interface AssignedActivityDTO<C = Record<string, unknown>> {
+  assignmentId: string;
+  difficultyLevel: number;
+  assignedAt: string;
+  activity: LearningActivityDTO<C>;
+}
+
+export interface AttemptSubmissionDTO {
+  id: string; // Client-generated UUID for idempotency
+  activityId: string;
+  accuracyScore: number; // 0 to 100
+  durationSec: number;
+  completedAt: string;
+  syncedFromOffline?: boolean;
+}
+
+export interface RewardResultDTO {
+  attemptId: string;
+  starsEarned: number;
+  totalStars: number;
+  newlyUnlockedBadges: Array<{
+    badgeId: string;
+    badgeTitle: string;
+    badgeGraphicUrl: string;
+  }>;
+}
+
+export interface ProgressUpdateEvent {
+  childId: string;
+  childName: string;
+  activityId: string;
+  activityTitle: string;
+  starsEarned: number;
+  accuracyScore: number;
+  completedAt: string;
+}
+
+export interface LiteracyOption {
+  id: string;
+  label: string;
+  imageUrl: string;
+}
+
+export interface LiteracyActivityContent {
+  promptWord: string;
+  spokenInstruction: string;
+  options: LiteracyOption[];
+  correctOptionId: string;
+}
+
+export interface LiteracyAnswer {
+  selectedOptionId: string;
+}

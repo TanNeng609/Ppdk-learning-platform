@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ppdk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ppdk
+      POSTGRES_PASSWORD: ppdk_dev_password
+      POSTGRES_DB: ppdk_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - ppdk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ppdk -d ppdk_db']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: packages/backend-api/Dockerfile
+    container_name: ppdk-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://ppdk:ppdk_dev_password@postgres:5432/ppdk_db
+      PORT: 4000
+      JWT_SECRET: dev-jwt-secret-change-in-prod
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - '4000:4000'
+
+volumes:
+  ppdk_pgdata:
