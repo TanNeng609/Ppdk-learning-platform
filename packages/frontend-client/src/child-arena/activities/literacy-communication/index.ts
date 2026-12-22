@@ -11,4 +11,14 @@ export const literacyPlugin: ActivityPlugin<LiteracyActivityContent, LiteracyAns
   media(content) {
     return content.options.map((opt) => mediaUrl(opt.imageUrl));
   },
+  validateContent(content: unknown): boolean {
+    if (!content || typeof content !== 'object') return false;
+    const c = content as Record<string, unknown>;
+    return (
+      typeof c.promptWord === 'string' &&
+      Array.isArray(c.options) &&
+      c.options.length > 0 &&
+      typeof c.correctOptionId === 'string'
+    );
+  },
 };

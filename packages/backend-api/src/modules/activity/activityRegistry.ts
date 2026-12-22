@@ -9,7 +9,16 @@ export interface BackendActivityPlugin {
 
 const registry = new Map<string, BackendActivityPlugin>();
 
-export function registerActivityPlugin(plugin: BackendActivityPlugin): void {
+export function registerActivityPlugin(
+  plugin: BackendActivityPlugin,
+  options: { overwrite?: boolean } = {},
+): void {
+  if (!plugin.type || typeof plugin.type !== 'string') {
+    throw new Error('BackendActivityPlugin must define a non-empty string "type"');
+  }
+  if (registry.has(plugin.type) && !options.overwrite) {
+    throw new Error(`BackendActivityPlugin "${plugin.type}" is already registered`);
+  }
   registry.set(plugin.type, plugin);
 }
 
@@ -31,6 +40,7 @@ registerActivityPlugin({
     return (
       typeof c.promptWord === 'string' &&
       Array.isArray(c.options) &&
+      c.options.length > 0 &&
       typeof c.correctOptionId === 'string'
     );
   },
