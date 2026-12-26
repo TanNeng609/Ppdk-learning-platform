@@ -2,7 +2,7 @@ const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
 
 /**
  * Shared HTTP client for API requests with JWT Bearer header.
- * Owner: Tan Khang Jei (TKJ)
+ * Owner: Tan Khang Jie (TKJ)
  */
 export class HttpClient {
   private static getToken(): string | null {
