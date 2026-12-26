@@ -4,41 +4,7 @@ import { getLiteracyQuestions } from './literacy.evaluate';
 import { BigButton } from '../../../components/BigButton';
 import { mediaUrl } from '../../../utils/mediaUrl';
 import { getSensoryPreference } from '../../../utils/sensoryPref';
-
-function speakPrompt(text: string, soundOn: boolean) {
-  if (!soundOn) return;
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.9;
-    window.speechSynthesis.speak(utterance);
-  }
-}
-
-function playPositiveChime(soundOn: boolean) {
-  if (!soundOn || typeof window === 'undefined') return;
-  const AudioCtx =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
-
-  try {
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.08); // E5
-    gain.gain.setValueAtTime(0.12, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.26);
-  } catch {
-    // Ignore audio context errors in restricted environments
-  }
-}
+import { playPositiveChime, speakPrompt } from '../../../utils/audio';
 
 /**
  * Literacy and Communication Reference Activity (Word-to-Picture Matching with Phonics Audio).
