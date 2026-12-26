@@ -68,7 +68,7 @@ Tell the group before changing anything in this section, because other people bu
 | `POST /auth/child/login` | `{ avatarId, pin }`, where `avatarId` is the child's `userId` and `pin` looks like `"1-2-3"` | `{ token, user, sensoryPref }` |
 | `GET /auth/me` | | `{ user, sensoryPref? }` |
 | `POST /attempts` | `AttemptSubmissionDTO` | `RewardResultDTO` |
-| `POST /attempts/sync` | `{ attempts: AttemptSubmissionDTO[] }` | `{ results: RewardResultDTO[] }` |
+| `POST /attempts/sync` | `{ attempts: AttemptSubmissionDTO[] }` | `{ results: RewardResultDTO[], rejected: [{ attemptId, reason }] }` |
 | `GET /children/me/rewards` | | `{ totalStars, badges }` |
 | `GET /teacher/children` | | `{ children }` |
 | `GET /teacher/activities` (new) | | `{ activities }` |

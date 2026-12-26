@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { asyncHandler } from '../shared/middleware/asyncHandler';
 import { requireAuth } from '../shared/middleware/requireAuth';
 import { requireRole } from '../shared/middleware/requireRole';
+import { validateBody } from '../shared/utils/validator';
 import { authController } from '../modules/auth/authController';
 import { activityController } from '../modules/activity/activityController';
 import { progressController } from '../modules/progress/progressController';
+import { attemptSchema, syncSchema } from '../modules/progress/progressSchemas';
 import { reportController } from '../modules/reporting/reportController';
 
 /**
@@ -29,8 +31,8 @@ apiRouter.get('/children/me/activities', requireAuth, requireRole('CHILD'), asyn
 apiRouter.get('/activities/:id', requireAuth, requireRole('CHILD', 'TEACHER'), asyncHandler(activityController.getActivity));
 
 // UC3 & UC4: Progress, Rewards & Offline Sync
-apiRouter.post('/attempts', requireAuth, requireRole('CHILD'), asyncHandler(progressController.recordAttempt));
-apiRouter.post('/attempts/sync', requireAuth, requireRole('CHILD'), asyncHandler(progressController.syncOfflineAttempts));
+apiRouter.post('/attempts', requireAuth, requireRole('CHILD'), validateBody(attemptSchema), asyncHandler(progressController.recordAttempt));
+apiRouter.post('/attempts/sync', requireAuth, requireRole('CHILD'), validateBody(syncSchema), asyncHandler(progressController.syncOfflineAttempts));
 apiRouter.get('/children/me/rewards', requireAuth, requireRole('CHILD'), asyncHandler(progressController.getMyRewards));
 
 // UC5, UC6, UC7: Teacher Dashboard & Reporting (strictly TEACHER role)
