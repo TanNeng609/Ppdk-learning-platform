@@ -22,7 +22,7 @@ Branch `feat/tkj-offline-queue`. Files: `offline-queue/queueManager.ts`, `api-cl
 
 1. Store attempts in IndexedDB with `idb`. Save the child's ID (from `ppdk_user`) with each one. **Tablets are shared, so only sync attempts that belong to the child who is logged in.** Otherwise one child's stars go to another.
 2. Send the queue to `POST /attempts/sync` when the app starts, after login and when the connection returns. Wait longer after each failure.
-3. Remove an attempt only after the server confirms it. Keep it if the server returns 401 or 5xx.
+3. Remove an attempt once its ID comes back in `results` (saved) or `rejected` (can never be saved, for example because the teacher removed that activity). Keep it if the server returns 401 or 5xx.
 4. In `ActivityPage.tsx`, queue only when the network fails or the server returns 5xx. It now queues every error, including refused requests. Agree on this edit with Wei Neng.
 
 You can build and test the queue before Luqmaan's API is ready. `POST /attempts/sync` returns 501 until then.
