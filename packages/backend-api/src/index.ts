@@ -1,3 +1,4 @@
+import './config/loadEnv';
 import { createApp } from './app';
 import { appConfig } from './config/appConfig';
 import { logger } from './shared/utils/logger';

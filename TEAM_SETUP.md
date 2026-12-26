@@ -15,7 +15,7 @@ cd ppdk-learning-platform
 
 ## 2. Install Dependencies
 
-Requires **Node.js 20+** and **npm** (on Windows PowerShell, use `npm.cmd` and `npx.cmd` if `.ps1` execution is disabled):
+Requires **Node.js 20.12+** and **npm** (on Windows PowerShell, use `npm.cmd` and `npx.cmd` if `.ps1` execution is disabled):
 
 ```bash
 npm install
