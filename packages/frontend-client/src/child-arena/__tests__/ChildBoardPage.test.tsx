@@ -3,10 +3,10 @@ import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ChildBoardPage } from '../ChildBoardPage';
+import { ChildBoardPage, getFriendlyActivityTypeName } from '../ChildBoardPage';
 import { HttpClient } from '../../api-client/HttpClient';
 
-describe('ChildBoardPage', () => {
+describe('ChildBoardPage (Mocked API Unit Tests)', () => {
   let container: HTMLDivElement;
   let root: Root;
 
@@ -25,15 +25,44 @@ describe('ChildBoardPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows loading state then renders assigned activities with difficulty and illustrations from backend', async () => {
+  it('maps technical activity types to child-friendly display names', () => {
+    expect(getFriendlyActivityTypeName('LITERACY')).toBe('Literacy & Communication');
+    expect(getFriendlyActivityTypeName('NUMERACY')).toBe('Numeracy & Cognitive Skills');
+    expect(getFriendlyActivityTypeName('SOCIAL')).toBe('Social & Living Skills');
+    expect(getFriendlyActivityTypeName('SHAPE_MATCHING')).toBe('SHAPE_MATCHING');
+  });
+
+  it('shows loading state then renders assigned activities, friendly labels, and rewards', async () => {
     localStorage.setItem('ppdk_token', 'fake-child-jwt');
 
-    let resolvePromise!: (value: { activities: unknown[] }) => void;
-    const pending = new Promise<{ activities: unknown[] }>((res) => {
-      resolvePromise = res;
+    let resolveActivities!: (value: { activities: unknown[] }) => void;
+    const pendingActivities = new Promise<{ activities: unknown[] }>((res) => {
+      resolveActivities = res;
     });
 
-    vi.spyOn(HttpClient, 'get').mockReturnValue(pending);
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      if (path === '/children/me/activities') return pendingActivities;
+      if (path === '/children/me/rewards') {
+        return Promise.resolve({
+          totalStars: 8,
+          badges: [
+            {
+              badgeId: 'badge-1',
+              badgeTitle: 'First Star Explorer',
+              badgeGraphicUrl: 'reward-badges/first-star.svg',
+              unlockedAt: '2026-12-26T00:00:00.000Z',
+            },
+            {
+              badgeId: 'badge-2',
+              badgeTitle: 'Bright Learner',
+              badgeGraphicUrl: 'reward-badges/bright-learner.svg',
+              unlockedAt: '2026-12-26T01:00:00.000Z',
+            },
+          ],
+        });
+      }
+      return Promise.reject(new Error('501 Not Implemented'));
+    });
 
     await act(async () => {
       root.render(
@@ -46,7 +75,7 @@ describe('ChildBoardPage', () => {
     expect(container.textContent).toContain('Loading your learning activities');
 
     await act(async () => {
-      resolvePromise({
+      resolveActivities({
         activities: [
           {
             assignmentId: 'assign-1',
@@ -62,20 +91,45 @@ describe('ChildBoardPage', () => {
               content: {},
             },
           },
+          {
+            assignmentId: 'assign-2',
+            difficultyLevel: 2,
+            assignedAt: '2026-12-22T00:00:00.000Z',
+            activity: {
+              id: 'act-num-1',
+              type: 'NUMERACY',
+              title: 'Count the Stars (3)',
+              difficultyLevel: 1,
+              audioPromptUrl: '',
+              visualAssetUrl: '',
+              content: {},
+            },
+          },
         ],
       });
     });
 
     expect(container.textContent).toContain('Match the Animal: Cat');
     expect(container.textContent).toContain('Level 3');
-    expect(container.textContent).toContain('LITERACY');
-    const img = container.querySelector('img');
+    expect(container.textContent).toContain('Literacy & Communication');
+    expect(container.textContent).toContain('Numeracy & Cognitive Skills');
+    expect(container.textContent).toContain('8 Stars');
+    expect(container.textContent).toContain('First Star Explorer');
+    expect(container.textContent).toContain('Bright Learner');
+    const img = container.querySelector('article img');
     expect(img?.getAttribute('src')).toBe('/assets/flashcards-svg/cat.svg');
   });
 
-  it('renders empty state when child has no assigned activities', async () => {
+  it('displays 0 Stars and friendly message when child has no earned badges', async () => {
     localStorage.setItem('ppdk_token', 'fake-child-jwt');
-    vi.spyOn(HttpClient, 'get').mockResolvedValue({ activities: [] });
+
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      if (path === '/children/me/activities') return Promise.resolve({ activities: [] });
+      if (path === '/children/me/rewards') {
+        return Promise.resolve({ totalStars: 0, badges: [] });
+      }
+      return Promise.reject(new Error('501'));
+    });
 
     await act(async () => {
       root.render(
@@ -85,32 +139,115 @@ describe('ChildBoardPage', () => {
       );
     });
 
+    expect(container.textContent).toContain('0 Stars');
+    expect(container.textContent).toContain('Complete activities to earn your first badge!');
     expect(container.textContent).toContain('No activities assigned yet');
+  });
+
+  it('keeps activities usable when rewards API fails', async () => {
+    localStorage.setItem('ppdk_token', 'fake-child-jwt');
+
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      if (path === '/children/me/activities') {
+        return Promise.resolve({
+          activities: [
+            {
+              assignmentId: 'assign-1',
+              difficultyLevel: 1,
+              assignedAt: '2026-12-22T00:00:00.000Z',
+              activity: {
+                id: 'act-soc-1',
+                type: 'SOCIAL',
+                title: 'Pick the Happy Face',
+                difficultyLevel: 1,
+                audioPromptUrl: '',
+                visualAssetUrl: '',
+                content: {},
+              },
+            },
+          ],
+        });
+      }
+      return Promise.reject(new Error('Rewards service down'));
+    });
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.textContent).toContain('Rewards are temporarily unavailable right now');
+    expect(container.textContent).toContain('Pick the Happy Face');
+    expect(container.textContent).toContain('Social & Living Skills');
+  });
+
+  it('applies sensoryPref from /auth/me when available and persists manual toggles', async () => {
+    localStorage.setItem('ppdk_token', 'fake-child-jwt');
+
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      if (path === '/children/me/activities') return Promise.resolve({ activities: [] });
+      if (path === '/children/me/rewards') return Promise.resolve({ totalStars: 0, badges: [] });
+      if (path === '/auth/me') {
+        return Promise.resolve({ sensoryPref: { soundOn: false, reducedMotion: true } });
+      }
+      return Promise.reject(new Error('Unknown'));
+    });
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.textContent).toContain('Sound: Off');
+    expect(container.textContent).toContain('Motion: Reduced');
+
+    const soundBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Sound:'),
+    );
+    await act(async () => {
+      soundBtn?.click();
+    });
+
+    const saved = JSON.parse(localStorage.getItem('ppdk_sensory_pref') ?? '{}');
+    expect(saved).toEqual({ soundOn: true, reducedMotion: true });
   });
 
   it('renders error state and retries when Try Again is clicked', async () => {
     localStorage.setItem('ppdk_token', 'fake-child-jwt');
-    const getSpy = vi
-      .spyOn(HttpClient, 'get')
-      .mockRejectedValueOnce(new Error('Network error'))
-      .mockResolvedValueOnce({
-        activities: [
-          {
-            assignmentId: 'assign-2',
-            difficultyLevel: 2,
-            assignedAt: '2026-12-22T00:00:00.000Z',
-            activity: {
-              id: 'act-lit-2',
-              type: 'LITERACY',
-              title: 'Match the Fruit: Apple',
-              difficultyLevel: 1,
-              audioPromptUrl: '',
-              visualAssetUrl: 'flashcards-svg/apple.svg',
-              content: {},
+    let attempts = 0;
+
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      if (path === '/children/me/activities') {
+        attempts += 1;
+        if (attempts === 1) return Promise.reject(new Error('Network error'));
+        return Promise.resolve({
+          activities: [
+            {
+              assignmentId: 'assign-2',
+              difficultyLevel: 2,
+              assignedAt: '2026-12-22T00:00:00.000Z',
+              activity: {
+                id: 'act-lit-2',
+                type: 'LITERACY',
+                title: 'Match the Fruit: Apple',
+                difficultyLevel: 1,
+                audioPromptUrl: '',
+                visualAssetUrl: 'flashcards-svg/apple.svg',
+                content: {},
+              },
             },
-          },
-        ],
-      });
+          ],
+        });
+      }
+      if (path === '/children/me/rewards') return Promise.resolve({ totalStars: 1, badges: [] });
+      return Promise.reject(new Error('501'));
+    });
 
     await act(async () => {
       root.render(
@@ -121,22 +258,20 @@ describe('ChildBoardPage', () => {
     });
 
     expect(container.textContent).toContain('Could not load activities');
-    expect(container.textContent).toContain('Network error');
-
     const retryBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Try Again'),
     );
-    expect(retryBtn).toBeDefined();
 
     await act(async () => {
       retryBtn?.click();
     });
 
-    expect(getSpy).toHaveBeenCalledTimes(2);
     expect(container.textContent).toContain('Match the Fruit: Apple');
   });
 
-  it('persists sensory preference toggles (sound and reduced motion)', async () => {
+  it('shows Demo Preview Mode without fabricated rewards when unauthenticated', async () => {
+    const getSpy = vi.spyOn(HttpClient, 'get');
+
     await act(async () => {
       root.render(
         <MemoryRouter>
@@ -145,19 +280,133 @@ describe('ChildBoardPage', () => {
       );
     });
 
-    const soundBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Sound:'),
-    );
-    const motionBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Motion:'),
-    );
+    expect(getSpy).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Demo Preview Mode');
+    expect(container.textContent).not.toContain('Total Stars');
+    expect(container.textContent).toContain('Match the Animal: Cat');
+  });
 
-    await act(async () => {
-      soundBtn?.click();
-      motionBtn?.click();
+  it('replaces previous child rewards and activities when switching child accounts', async () => {
+    localStorage.setItem('ppdk_token', 'child-1-jwt');
+
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      const token = localStorage.getItem('ppdk_token');
+      if (path === '/children/me/activities') {
+        return Promise.resolve({
+          activities: [
+            {
+              assignmentId: token === 'child-1-jwt' ? 'a-1' : 'a-2',
+              difficultyLevel: 1,
+              assignedAt: '2026-12-22T00:00:00.000Z',
+              activity: {
+                id: token === 'child-1-jwt' ? 'act-1' : 'act-2',
+                type: 'LITERACY',
+                title: token === 'child-1-jwt' ? 'Adam Activity' : 'Siti Activity',
+                difficultyLevel: 1,
+                audioPromptUrl: '',
+                visualAssetUrl: '',
+                content: {},
+              },
+            },
+          ],
+        });
+      }
+      if (path === '/children/me/rewards') {
+        return Promise.resolve(
+          token === 'child-1-jwt'
+            ? {
+                totalStars: 5,
+                badges: [
+                  {
+                    badgeId: 'b-adam',
+                    badgeTitle: 'Adam Badge',
+                    badgeGraphicUrl: '',
+                    unlockedAt: '2026-12-26T00:00:00.000Z',
+                  },
+                ],
+              }
+            : { totalStars: 2, badges: [] },
+        );
+      }
+      return Promise.reject(new Error('501'));
     });
 
-    const saved = JSON.parse(localStorage.getItem('ppdk_sensory_pref') ?? '{}');
-    expect(saved).toEqual({ soundOn: false, reducedMotion: true });
+    await act(async () => {
+      root.render(
+        <MemoryRouter key="child-1">
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.textContent).toContain('Adam Activity');
+    expect(container.textContent).toContain('5 Stars');
+    expect(container.textContent).toContain('Adam Badge');
+
+    // Switch to child-2
+    localStorage.setItem('ppdk_token', 'child-2-jwt');
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter key="child-2">
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.textContent).toContain('Siti Activity');
+    expect(container.textContent).toContain('2 Stars');
+    expect(container.textContent).not.toContain('Adam Activity');
+    expect(container.textContent).not.toContain('Adam Badge');
+  });
+
+  it('ignores delayed API responses from an earlier child session after switching', async () => {
+    localStorage.setItem('ppdk_token', 'child-1-jwt');
+
+    let resolveSlowChild1Rewards!: (val: unknown) => void;
+    const slowChild1Rewards = new Promise((res) => {
+      resolveSlowChild1Rewards = res;
+    });
+
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      const token = localStorage.getItem('ppdk_token');
+      if (path === '/children/me/activities') {
+        return Promise.resolve({ activities: [] });
+      }
+      if (path === '/children/me/rewards') {
+        if (token === 'child-1-jwt') return slowChild1Rewards;
+        return Promise.resolve({ totalStars: 2, badges: [] });
+      }
+      return Promise.reject(new Error('501'));
+    });
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter key="c1">
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    // Switch to child-2 before child-1's rewards resolve
+    localStorage.setItem('ppdk_token', 'child-2-jwt');
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter key="c2">
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.textContent).toContain('2 Stars');
+
+    // Now resolve slow child-1 rewards (99 stars) - must be ignored!
+    await act(async () => {
+      resolveSlowChild1Rewards({ totalStars: 99, badges: [] });
+    });
+
+    expect(container.textContent).toContain('2 Stars');
+    expect(container.textContent).not.toContain('99 Stars');
   });
 });

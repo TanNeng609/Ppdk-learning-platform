@@ -1,10 +1,30 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { AssignedActivityDTO, SensoryPreference } from '@ppdk/database';
 import { HttpClient } from '../api-client/HttpClient';
 import { BigButton } from '../components/BigButton';
 import { mediaUrl } from '../utils/mediaUrl';
 import { getSensoryPreference, setSensoryPreference } from '../utils/sensoryPref';
+
+export interface ChildRewardsDTO {
+  totalStars: number;
+  badges: Array<{
+    badgeId: string;
+    badgeTitle: string;
+    badgeGraphicUrl: string;
+    unlockedAt: string;
+  }>;
+}
+
+const ACTIVITY_TYPE_LABELS: Record<string, string> = {
+  LITERACY: 'Literacy & Communication',
+  NUMERACY: 'Numeracy & Cognitive Skills',
+  SOCIAL: 'Social & Living Skills',
+};
+
+export function getFriendlyActivityTypeName(type: string): string {
+  return ACTIVITY_TYPE_LABELS[type] ?? type;
+}
 
 export const DEMO_FALLBACK_ACTIVITIES: AssignedActivityDTO[] = [
   {
@@ -78,47 +98,97 @@ export const DEMO_FALLBACK_ACTIVITIES: AssignedActivityDTO[] = [
 ];
 
 /**
- * Child Home Board displaying assigned learning activities.
- * Optimized for 1024x768 tablet touch screens.
+ * Child Home Board displaying assigned learning activities, rewards (stars & badges),
+ * and sensory preferences. Optimized for 1024x768 tablet touch screens.
  * Owner: Tan Wei Neng (TWN)
  */
 export const ChildBoardPage: React.FC = () => {
+  const location = useLocation();
   const [activities, setActivities] = useState<AssignedActivityDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
+
+  const [rewards, setRewards] = useState<ChildRewardsDTO | null>(null);
+  const [rewardsLoading, setRewardsLoading] = useState<boolean>(false);
+  const [rewardsError, setRewardsError] = useState<string | null>(null);
+
   const [sensoryPref, setLocalSensoryPref] = useState<SensoryPreference>(() =>
     getSensoryPreference(),
   );
+  const requestIdRef = useRef(0);
 
-  const loadActivities = useCallback(async () => {
+  const loadBoardData = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     const token = localStorage.getItem('ppdk_token');
     if (!token) {
       setIsDemoMode(true);
       setActivities(DEMO_FALLBACK_ACTIVITIES);
       setError(null);
       setLoading(false);
+      setRewards(null);
+      setRewardsLoading(false);
+      setRewardsError(null);
       return;
     }
 
     setIsDemoMode(false);
     setLoading(true);
     setError(null);
-    try {
-      const res = await HttpClient.get<{ activities: AssignedActivityDTO[] }>(
-        '/children/me/activities',
-      );
-      setActivities(res.activities);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load your activities.');
-    } finally {
-      setLoading(false);
-    }
+    setRewards(null);
+    setRewardsLoading(true);
+    setRewardsError(null);
+
+    const activitiesPromise = HttpClient.get<{ activities: AssignedActivityDTO[] }>(
+      '/children/me/activities',
+    )
+      .then((res) => {
+        if (requestId !== requestIdRef.current) return;
+        setActivities(res.activities);
+      })
+      .catch((err: unknown) => {
+        if (requestId !== requestIdRef.current) return;
+        setActivities([]);
+        setError(err instanceof Error ? err.message : 'Unable to load your activities.');
+      })
+      .finally(() => {
+        if (requestId !== requestIdRef.current) return;
+        setLoading(false);
+      });
+
+    const rewardsPromise = HttpClient.get<ChildRewardsDTO>('/children/me/rewards')
+      .then((res) => {
+        if (requestId !== requestIdRef.current) return;
+        setRewards(res);
+      })
+      .catch((err: unknown) => {
+        if (requestId !== requestIdRef.current) return;
+        setRewards(null);
+        setRewardsError(err instanceof Error ? err.message : 'Unable to load rewards.');
+      })
+      .finally(() => {
+        if (requestId !== requestIdRef.current) return;
+        setRewardsLoading(false);
+      });
+
+    const authMePromise = HttpClient.get<{ sensoryPref?: SensoryPreference }>('/auth/me')
+      .then((res) => {
+        if (requestId !== requestIdRef.current) return;
+        if (res?.sensoryPref) {
+          setSensoryPreference(res.sensoryPref);
+          setLocalSensoryPref(res.sensoryPref);
+        }
+      })
+      .catch(() => {
+        // GET /auth/me may still be a 501 stub; retain local sensory preferences
+      });
+
+    await Promise.all([activitiesPromise, rewardsPromise, authMePromise]);
   }, []);
 
   useEffect(() => {
-    void loadActivities();
-  }, [loadActivities]);
+    void loadBoardData();
+  }, [loadBoardData, location.key]);
 
   const toggleSound = () => {
     setLocalSensoryPref((prev) => {
@@ -183,8 +253,98 @@ export const ChildBoardPage: React.FC = () => {
           }}
         >
           Demo Preview Mode: sign in as a child once SCR&apos;s login is connected to load live
-          assignments.
+          assignments and rewards.
         </div>
+      )}
+
+      {!isDemoMode && (
+        <section
+          aria-label="My Rewards"
+          style={{
+            marginBottom: '24px',
+            padding: '20px 24px',
+            borderRadius: '20px',
+            backgroundColor: '#ffffff',
+            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)',
+          }}
+        >
+          {rewardsLoading && (
+            <p role="status" style={{ margin: 0, color: '#475569', fontWeight: 600 }}>
+              Loading your stars and badges...
+            </p>
+          )}
+
+          {!rewardsLoading && rewardsError && (
+            <p role="status" style={{ margin: 0, color: '#b45309', fontWeight: 600 }}>
+              Rewards are temporarily unavailable right now. You can still play your activities!
+            </p>
+          )}
+
+          {!rewardsLoading && !rewardsError && rewards && (
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontSize: '2rem', color: '#eab308' }} aria-hidden="true">
+                  ★
+                </span>
+                <div>
+                  <div style={{ fontSize: '0.9rem', color: '#475569', fontWeight: 600 }}>
+                    Total Stars
+                  </div>
+                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a' }}>
+                    {rewards.totalStars} {rewards.totalStars === 1 ? 'Star' : 'Stars'}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ flex: '1 1 320px' }}>
+                {rewards.badges.length === 0 ? (
+                  <p style={{ margin: 0, color: '#475569', fontWeight: 600 }}>
+                    Complete activities to earn your first badge!
+                  </p>
+                ) : (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                    {rewards.badges.map((badge) => (
+                      <div
+                        key={badge.badgeId}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '8px 14px',
+                          borderRadius: '999px',
+                          backgroundColor: '#fef3c7',
+                          border: '2px solid #f59e0b',
+                          color: '#78350f',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {badge.badgeGraphicUrl && (
+                          <img
+                            src={mediaUrl(badge.badgeGraphicUrl)}
+                            alt=""
+                            style={{ width: '24px', height: '24px', objectFit: 'contain' }}
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = 'none';
+                            }}
+                          />
+                        )}
+                        <span>{badge.badgeTitle}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
       )}
 
       {loading && (
@@ -206,7 +366,7 @@ export const ChildBoardPage: React.FC = () => {
         >
           <h2 style={{ margin: '0 0 12px', color: '#991b1b' }}>Could not load activities</h2>
           <p style={{ margin: '0 0 20px', color: '#7f1d1d' }}>{error}</p>
-          <BigButton type="button" onClick={() => void loadActivities()}>
+          <BigButton type="button" onClick={() => void loadBoardData()}>
             Try Again
           </BigButton>
         </div>
@@ -258,6 +418,7 @@ export const ChildBoardPage: React.FC = () => {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     gap: '8px',
+                    flexWrap: 'wrap',
                     marginBottom: '12px',
                   }}
                 >
@@ -272,7 +433,7 @@ export const ChildBoardPage: React.FC = () => {
                       fontWeight: 700,
                     }}
                   >
-                    {item.activity.type}
+                    {getFriendlyActivityTypeName(item.activity.type)}
                   </span>
                   <span
                     style={{
