@@ -7,7 +7,7 @@ Working PWA prototype of the PPDK Digital Learning Platform implementing the 4+1
 - `packages/frontend-client` — React 18 + Vite + TypeScript PWA (`child-arena`, `teacher-arena`, `pages/visual-login`, `components`, `api-client`, `offline-queue`)
 - `packages/backend-api` — Node.js 20 + Express + TypeScript API (`modules/auth`, `modules/activity`, `modules/progress`, `modules/reporting`, `shared`, `routes`)
 - `packages/database` — PostgreSQL + Prisma ORM (`prisma/schema.prisma`, `seeds/ppdk_curriculum_seed.ts`, shared `src/types.ts`)
-- `docs/architecture` — 4+1 View diagrams
+- `docs/architecture` — 4+1 View diagrams ([Architecture Index](docs/architecture/README.md) | [Assignment 1 Views](docs/architecture/assignment-1-views.md))
 - `docs/quality-evidence` — Quality attribute evidence files
 
 ## Setup & Run Locally
