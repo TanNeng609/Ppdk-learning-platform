@@ -51,6 +51,10 @@ npm run build
 - **Teacher:** `aisyah@ppdk.edu.my` / `Teacher123!` (Classroom: `Bilik Anggerik`)
 - **Children:** `Adam`, `Siti`, `Wei Ming`, `Priya`, `Haziq` (Picture PIN: `1-2-3`)
 
+## Work Plans
+
+Each member's tasks, the shared API contract and the order of work: [docs/plans](docs/plans/README.md).
+
 ## Adding a New Activity Plugin
 
 See [HOW_TO_ADD_ACTIVITY.md](packages/frontend-client/src/child-arena/activities/HOW_TO_ADD_ACTIVITY.md).
