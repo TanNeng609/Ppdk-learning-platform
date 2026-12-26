@@ -4,6 +4,7 @@ import { requireAuth } from '../shared/middleware/requireAuth';
 import { requireRole } from '../shared/middleware/requireRole';
 import { validateBody } from '../shared/utils/validator';
 import { authController } from '../modules/auth/authController';
+import { childLoginSchema, teacherLoginSchema } from '../modules/auth/authSchemas';
 import { activityController } from '../modules/activity/activityController';
 import { progressController } from '../modules/progress/progressController';
 import { attemptSchema, syncSchema } from '../modules/progress/progressSchemas';
@@ -21,9 +22,9 @@ apiRouter.get('/health', (_req, res) => {
 });
 
 // UC1: Auth (public + authenticated /auth/me)
-apiRouter.post('/auth/teacher/login', asyncHandler(authController.teacherLogin));
+apiRouter.post('/auth/teacher/login', validateBody(teacherLoginSchema), asyncHandler(authController.teacherLogin));
 apiRouter.get('/auth/avatars', asyncHandler(authController.listAvatars));
-apiRouter.post('/auth/child/login', asyncHandler(authController.childLogin));
+apiRouter.post('/auth/child/login', validateBody(childLoginSchema), asyncHandler(authController.childLogin));
 apiRouter.get('/auth/me', requireAuth, asyncHandler(authController.me));
 
 // UC2: Learning Activities

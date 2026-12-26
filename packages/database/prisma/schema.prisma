@@ -34,11 +34,12 @@ model TeacherProfile {
 }
 
 model ChildProfile {
-  userId         String @id
+  userId         String    @id
   avatarIconUrl  String
   pinHash        String
-  failedPinCount Int    @default(0)
-  sensoryPref    Json   @default("{\"soundOn\":true,\"reducedMotion\":false}")
+  failedPinCount Int       @default(0)
+  lockedUntil    DateTime?
+  sensoryPref    Json      @default("{\"soundOn\":true,\"reducedMotion\":false}")
   teacherId      String
 
   user        UserAccount          @relation(fields: [userId], references: [id], onDelete: Cascade)
