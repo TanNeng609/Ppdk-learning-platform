@@ -1,0 +1,39 @@
+/* Shared by the teacher's pages. */
+.ta-page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 24px 64px;
+}
+
+.ta-page h1 {
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+}
+
+.ta-lead {
+  margin: 6px 0 24px;
+  color: var(--pk-ink-soft);
+}
+
+.ta-card {
+  box-sizing: border-box;
+  padding: 20px 24px;
+  border: 2px solid var(--pk-sand);
+  border-radius: var(--pk-radius);
+  background: var(--pk-white);
+}
+
+.ta-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  box-sizing: border-box;
+  border: 2px solid;
+  border-radius: 20px;
+}
+
+.ta-avatar img {
+  width: 82%;
+  height: 82%;
+}

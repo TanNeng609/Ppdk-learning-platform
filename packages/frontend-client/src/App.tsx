@@ -7,6 +7,7 @@ import { VisualLoginPage } from './pages/visual-login/VisualLoginPage';
 import { getStoredToken, getStoredUser } from './pages/visual-login/authSession';
 import { ChildBoardPage } from './child-arena/ChildBoardPage';
 import { ActivityPage } from './child-arena/ActivityPage';
+import { PlanEditorPage } from './teacher-arena/PlanEditorPage';
 import { TeacherDashboardPage } from './teacher-arena/TeacherDashboardPage';
 
 interface RequireRoleRouteProps {
@@ -67,6 +68,14 @@ export const AppRoutes: React.FC = () => {
           element={
             <RequireRoleRoute allowedRole="TEACHER">
               <TeacherDashboardPage />
+            </RequireRoleRoute>
+          }
+        />
+        <Route
+          path="/teacher/children/:id/plan"
+          element={
+            <RequireRoleRoute allowedRole="TEACHER">
+              <PlanEditorPage />
             </RequireRoleRoute>
           }
         />

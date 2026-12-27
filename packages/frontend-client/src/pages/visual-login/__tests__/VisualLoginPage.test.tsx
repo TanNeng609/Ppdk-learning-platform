@@ -166,7 +166,9 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
   });
 
   it('allows teacher email/password login, saves session, opens /teacher, and clears session on logout', async () => {
-    vi.spyOn(HttpClient, 'get').mockResolvedValue({ children: mockAvatars });
+    vi.spyOn(HttpClient, 'get').mockImplementation(async (path: string) => ({
+      children: path === '/teacher/children' ? [] : mockAvatars,
+    }));
     const postSpy = vi.spyOn(HttpClient, 'post').mockResolvedValueOnce({
       token: 'teacher-jwt-token',
       user: { id: 'teacher-1', fullName: 'Cikgu Aisyah', role: 'TEACHER' },
@@ -225,7 +227,7 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
       password: 'Teacher123!',
     });
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('teacher-jwt-token');
-    expect(container.querySelector('main')?.textContent).toContain('Teacher Arena');
+    expect(container.querySelector('main')?.textContent).toContain('My class');
 
     // Click Log Out in CommonNavBar
     const logoutBtn = Array.from(container.querySelectorAll('button')).find(
@@ -267,6 +269,6 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
     });
     await flushPromises();
     expect(container.textContent).toContain('learning today?');
-    expect(container.querySelector('main')?.textContent).not.toContain('Teacher Arena');
+    expect(container.querySelector('main')?.textContent).not.toContain('My class');
   });
 });
