@@ -1,7 +1,7 @@
 # Quality Attribute Evidence: Modifiability and Extensibility
 
 ## 1. Quality Attribute
-**Modifiability and Extensibility** — Adding a new interactive learning activity type to the PPDK Digital Learning Platform without modifying unrelated modules (`auth/`, `progress/`, `reporting/`, reward calculation, or teacher dashboard code).
+**Modifiability and Extensibility** — Adding a new interactive learning activity type to the PPDK Digital Learning Platform without modifying unrelated modules (`auth/`, `progress/`, `reporting/`, reward calculation, `ActivityCanvas`, or `ChildBoardPage`).
 
 ## 2. Architecture Decision (from Assignment 1)
 - **Logical View (Figure 1):** `LearningActivity` is modeled as an abstract parent class generalized via `Is-a` inheritance (`LiteracyAndCommActivity`, `NumeracyAndCognitiveActivity`, `SocialAndLivingSkillActivity`), keeping `Module 2: Learning Activity` decoupled from `Module 1: Auth`, `Module 3: Progress & Reward`, and `Module 4: Teacher Dashboard & Reporting`.
@@ -16,22 +16,23 @@
 - **Reference Plugin:** `packages/frontend-client/src/child-arena/activities/literacy-communication/`
 
 ## 4. Implementation Mechanism
-Every activity type is packaged as a self-contained folder implementing the `ActivityPlugin<C, A>` interface:
-- `type`: unique activity discriminator string (e.g., `'LITERACY'`, `'SHAPE_MATCHING'`)
-- `Component`: React component rendering the prompt, visual choices, and audio controls
-- `evaluate(content, answer)`: pure evaluation function returning `{ correct, accuracy }`
-- `media(content)`: asset paths for service worker precaching
-- `validateContent?(content)`: runtime content guard used by `ActivityCanvas`
-
-`ActivityCanvas` and `ChildBoardPage` look up plugins dynamically from the registry—there are no hardcoded `switch` statements across activity types, and `LearningActivity.content` stores per-type JSON in PostgreSQL so no schema migration is needed for new activity types.
+Every activity type is packaged as a self-contained folder implementing the `ActivityPlugin<C, A>` interface (`type`, `Component`, `evaluate(content, answer)`, `media(content)`, and optional `validateContent?(content)`). `ActivityCanvas` and `ChildBoardPage` look up plugins dynamically from the registry—there are no hardcoded `switch` statements across activity types, and `LearningActivity.content` stores per-type JSON in PostgreSQL so no schema migration is needed when adding new activity types.
 
 ## 5. Evaluation Methodology
-1. Recorded a clean baseline commit (`4eaa9e3`) on `feat/twn-modifiability-evidence` and verified all baseline tests (`16` backend, `18` frontend).
-2. Created a separate experiment branch (`exp/twn-shape-matching`) and timed the end-to-end addition of a new **Shape Matching** activity (`Circle`, `Square`, `Triangle` SVG choices, spoken prompt, replay audio, and answer evaluation) following `HOW_TO_ADD_ACTIVITY.md`.
-3. Ran `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` on the experiment branch.
-4. Inspected `git diff --stat`, `git diff --name-only`, and `git diff --numstat` between `4eaa9e3` and `b18d65f`.
+1. **Teammate Production Addition (Social & Living Skills — SCR, commit `15b1371`):** Measured the isolated `git diff` when Saw Cheng Rui added the `SOCIAL` activity plugin (`SocialActivity.tsx`, `social.evaluate.ts`, `social.types.ts`, `index.ts`, SVG flashcards, and tests) using `HOW_TO_ADD_ACTIVITY.md`, and verified live end-to-end execution (`Pick the Happy Face` -> `Attempt saved`, stars incremented).
+2. **Timed Live-Demo Experiment (Shape Matching — TWN, branch `exp/twn-shape-matching`, commit `b18d65f`):** Kept separate from `main`; timed adding a 4th activity (`Circle`, `Square`, `Triangle`) from baseline `4eaa9e3` and verified with `git diff --stat` and `ActivityCanvas` tests.
 
 ## 6. Actual Measured Results
+
+### A. Production Plugin Addition: Social & Living Skills (`15b1371^...15b1371`)
+- **Files Changed:** `12` files (`10` new plugin/SVG/test files + `2` registry files), `453 insertions(+)`, `0 deletions(-)`
+  - `packages/frontend-client/src/child-arena/activities/registry.ts` (`+3 / -0`)
+  - `packages/backend-api/src/modules/activity/activityRegistry.ts` (`+27 / -0`)
+  - New `social-living-skills/` plugin, 4 SVG assets, `SocialActivity.test.tsx`, and `socialPlugin.test.ts` (`423` lines)
+- **Changes to `auth/`, `progress/`, `reporting/`, `ActivityCanvas`, `ChildBoardPage`, `RewardModal`, or `TeacherDashboardPage`:** **`0` files, `0` lines**.
+- **Live Integration Verified:** `Pick the Happy Face` (`act-soc-1`) rendered via `ActivityCanvas`, evaluated the answer (`Score: 100%`), saved the attempt via `POST /api/attempts`, and updated the child's total stars (`6 -> 9 Stars`).
+
+### B. Timed Experiment: Shape Matching (`4eaa9e3...b18d65f`, `exp/twn-shape-matching`)
 
 | Metric | Target | Measured Result |
 | :--- | :--- | :--- |
@@ -40,28 +41,22 @@ Every activity type is packaged as a self-contained folder implementing the `Act
 | Existing files modified | Registry only | **2 files** (`registry.ts` +2/-0, `activityRegistry.ts` +19/-0) |
 | Total lines changed | Minimal | **289 insertions(+), 0 deletions(-)** |
 | Edits in `auth/`, `progress/`, `reporting/` | **0 lines** | **0 files, 0 lines** |
-| Edits in `ChildBoardPage`, `ActivityCanvas`, `RewardModal`, `TeacherDashboardPage` | **0 lines** | **0 files, 0 lines** |
 | Automated tests (before -> after) | All pass + new tests | **34/34 -> 36/36 passed** (`16` backend, `20` frontend) |
 
 ## 7. Evidence and Screenshots
-
-### Git Diff Output (`git diff --stat 4eaa9e3...b18d65f`)
 ```text
- .../src/modules/activity/activityRegistry.ts       |  19 +++
- .../src/child-arena/activities/registry.ts         |   2 +
- .../shape-matching/ShapeMatchingActivity.tsx       | 137 +++++++++++++++++++++
- .../__tests__/shapeMatching.test.tsx               |  85 +++++++++++++
- .../child-arena/activities/shape-matching/index.ts |  18 +++
- .../activities/shape-matching/shape.evaluate.ts    |  12 ++
- .../activities/shape-matching/shape.types.ts       |  16 +++
- 7 files changed, 289 insertions(+)
+# git diff --stat 15b1371^...15b1371 (Social & Living Skills)
+ .../activity/__tests__/socialPlugin.test.ts        |  35 +++++
+ .../src/modules/activity/activityRegistry.ts       |  27 ++++
+ .../public/assets/flashcards-svg/{brush-teeth,emotion-happy,emotion-sad,sleep}.svg | 34 ++++
+ .../src/child-arena/activities/registry.ts         |   3 +
+ .../activities/social-living-skills/*              | 354 +++++++++++++++++++++
+ 12 files changed, 453 insertions(+)
 ```
-
-### Captured Application Screenshots
-- `screenshots/child-board-desktop.png` — Child Learning Board verified in browser (`1920x1080`, zero horizontal overflow).
+- `screenshots/child-board-desktop.png` — Child Learning Board verified in browser (`1920x1080`).
 
 ## 8. Conclusion and Limitations
-- **Conclusion:** The plugin architecture meets all modifiability targets (`3 min 51 sec`, `0` lines changed in `auth/`, `progress/`, `reporting/`, reward, or dashboard code, and all `36/36` tests passing).
-- **Current Limitations (Pending Teammate Integration):**
-  - The 3rd curriculum activity (**Social and Living Skills**, owned by SCR) and 2nd curriculum activity (**Numeracy and Cognitive**, owned by LHB) have not yet been added by their owners; their PR diff stats will be appended here once merged.
-  - Because `POST /api/auth/child/login` (SCR), `POST /api/attempts` (LHB), and `queueManager.ts` (TKJ) are currently stubs, live end-to-end persistence from the Child Board to Teacher Dashboard is not yet active.
+- **Conclusion:** Both SCR's production `SOCIAL` plugin (`453` insertions across `12` files, `0` cross-module edits) and TWN's timed `SHAPE_MATCHING` experiment (`3 min 51 sec`, `0` cross-module edits) confirm that new activity types integrate cleanly through the `ActivityPlugin<C, A>` registry without modifying `auth/`, `progress/`, `reporting/`, `ActivityCanvas`, or `ChildBoardPage`.
+- **Remaining Pending Work (Teammates):**
+  - **Numeracy & Cognitive plugin (LHB):** Not yet merged; its PR diff stats will be added here once merged.
+  - **Teacher Dashboard & Reporting (NHS):** `teacher-arena/` and `reporting/` remain to be completed by NHS.

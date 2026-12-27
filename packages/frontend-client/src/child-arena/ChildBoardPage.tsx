@@ -146,7 +146,8 @@ export const ChildBoardPage: React.FC = () => {
       '/children/me/activities',
     )
       .then((res) => {
-        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token) return;
+        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token)
+          return;
         setActivities(res.activities);
         if (childId && currentChildId() === childId) {
           void activityCache.save(childId, res.activities).catch(() => {
@@ -155,12 +156,17 @@ export const ChildBoardPage: React.FC = () => {
         }
       })
       .catch(async (err: unknown) => {
-        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token) return;
+        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token)
+          return;
         if (childId && err instanceof TypeError) {
           try {
             const cached = await activityCache.read(childId);
-            if (requestId !== requestIdRef.current || currentChildId() !== childId ||
-                localStorage.getItem('ppdk_token') !== token) return;
+            if (
+              requestId !== requestIdRef.current ||
+              currentChildId() !== childId ||
+              localStorage.getItem('ppdk_token') !== token
+            )
+              return;
             if (cached) {
               setActivities(cached);
               setError(null);
@@ -170,7 +176,8 @@ export const ChildBoardPage: React.FC = () => {
             // Show the normal error if storage is unavailable.
           }
         }
-        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token) return;
+        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token)
+          return;
         setActivities([]);
         setError(err instanceof Error ? err.message : 'Unable to load your activities.');
       })
@@ -203,7 +210,7 @@ export const ChildBoardPage: React.FC = () => {
         }
       })
       .catch(() => {
-        // GET /auth/me may still be a 501 stub; retain local sensory preferences
+        // Retain local sensory preferences if /auth/me is unreachable or offline
       });
 
     await Promise.all([activitiesPromise, rewardsPromise, authMePromise]);
@@ -275,8 +282,7 @@ export const ChildBoardPage: React.FC = () => {
             fontWeight: 600,
           }}
         >
-          Demo Preview Mode: sign in as a child once SCR&apos;s login is connected to load live
-          assignments and rewards.
+          Demo Preview Mode: sign in as a child to load live assignments and rewards.
         </div>
       )}
 
