@@ -1,6 +1,6 @@
 /**
  * Offline sync orchestrator stub.
- * Owner: Tan Khang Jei (TKJ)
+ * Owner: Tan Khang Jie (TKJ)
  */
 export const OfflineSync = {
   init(): void {

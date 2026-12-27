@@ -1,4 +1,4 @@
-# Tan Khang Jei: offline mode, PWA and deployment
+# Tan Khang Jie: offline mode, PWA and deployment
 
 **Use case:** UC4. **Quality attribute:** Reliability and offline resilience.
 Read [README.md](README.md) first. **The `HttpClient` changes come first, because other pages need them.**

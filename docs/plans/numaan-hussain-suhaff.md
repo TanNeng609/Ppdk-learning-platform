@@ -18,7 +18,7 @@ Branch `feat/nhs-plan-editor`. Files: `modules/reporting/`, `teacher-arena/`.
 2. `GET /teacher/children`: each child's name, avatar, current assignments and `sensoryPref`.
 3. `GET /teacher/activities`: a new route listing all activities. Add it to `api.route.ts` with `requireRole('TEACHER')`.
 4. `PUT /teacher/children/:id/plan`: replace the child's assignments and sensory settings in one transaction.
-5. Build the page: choose a child, tick activities, set the level, and turn sound or reduced motion on or off. Saving needs `HttpClient.put` from Khang Jei.
+5. Build the page: choose a child, tick activities, set the level, and turn sound or reduced motion on or off. Saving needs `HttpClient.put` from Khang Jie.
 
 **Done when:** a saved change shows on the child's board after it reloads.
 
@@ -46,7 +46,7 @@ Branch `feat/nhs-pdf-report`.
 
 1. Install: `npm install pdfkit --workspace=packages/backend-api` and `npm install -D @types/pdfkit --workspace=packages/backend-api`.
 2. Include the child's profile, results by skill, recent attempts and badges. Reuse the service from Task 2 so the numbers match the dashboard.
-3. Download it with `HttpClient.getBlob` (Khang Jei). A normal link does not work because it does not send the login token.
+3. Download it with `HttpClient.getBlob` (Khang Jie). A normal link does not work because it does not send the login token.
 
 **Done when:** the PDF opens and its numbers match the dashboard.
 

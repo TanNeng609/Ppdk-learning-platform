@@ -2,7 +2,7 @@ import { AttemptSubmissionDTO } from '@ppdk/database';
 
 /**
  * IndexedDB offline queue manager stub.
- * Owner: Tan Khang Jei (TKJ)
+ * Owner: Tan Khang Jie (TKJ)
  */
 export const queueManager = {
   async enqueue(_attempt: AttemptSubmissionDTO): Promise<void> {

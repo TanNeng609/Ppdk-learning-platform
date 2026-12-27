@@ -7,7 +7,7 @@ Read this page, then your own plan:
 | Saw Cheng Rui | [saw-cheng-rui.md](saw-cheng-rui.md) | Login, roles, child UI kit, Social activity |
 | Luqmaan Hyder Bhat | [luqmaan-hyder-bhat.md](luqmaan-hyder-bhat.md) | Attempts, rewards, live updates, Numeracy activity |
 | Tan Wei Neng | [tan-wei-neng.md](tan-wei-neng.md) | Shared audio, child board, architecture docs |
-| Tan Khang Jei | [tan-khang-jei.md](tan-khang-jei.md) | Offline mode, PWA, deployment, end-to-end tests |
+| Tan Khang Jie | [tan-khang-jie.md](tan-khang-jie.md) | Offline mode, PWA, deployment, end-to-end tests |
 | Numaan Hussain Suhaff | [numaan-hussain-suhaff.md](numaan-hussain-suhaff.md) | Teacher dashboard, PDF report, video |
 
 ## 1. Set up your computer
@@ -82,8 +82,8 @@ Tell the group before changing anything in this section, because other people bu
 
 | Step | Who | Why |
 | :--- | :--- | :--- |
-| 1 | Cheng Rui: login. Khang Jei: `HttpClient` changes. Wei Neng: shared audio helper. Luqmaan: `POST /attempts`. | Others need these, so merge them first |
-| 2 | Khang Jei: offline queue. Numaan: dashboard. Luqmaan: live updates and Numeracy. Cheng Rui: UI kit and Social. | Main features |
+| 1 | Cheng Rui: login. Khang Jie: `HttpClient` changes. Wei Neng: shared audio helper. Luqmaan: `POST /attempts`. | Others need these, so merge them first |
+| 2 | Khang Jie: offline queue. Numaan: dashboard. Luqmaan: live updates and Numeracy. Cheng Rui: UI kit and Social. | Main features |
 | 3 | Everyone: test together, then write the evidence file | Quality attributes are worth 40% |
 | 4 | Everyone: record the video. Numaan edits. | Presentation is worth 20% |
 
