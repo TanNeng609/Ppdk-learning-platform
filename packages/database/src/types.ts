@@ -49,6 +49,23 @@ export interface AssignedActivityDTO<C = Record<string, unknown>> {
   activity: LearningActivityDTO<C>;
 }
 
+export interface PlanAssignmentDTO {
+  activityId: string;
+  difficultyLevel: number;
+}
+
+/** What a teacher sets for one child: their activities, and their sound and motion settings. */
+export interface LearningPlanDTO {
+  assignments: PlanAssignmentDTO[];
+  sensoryPref: SensoryPreference;
+}
+
+export interface TeacherChildDTO extends LearningPlanDTO {
+  userId: string;
+  fullName: string;
+  avatarIconUrl: string;
+}
+
 export interface AttemptSubmissionDTO {
   id: string; // Client-generated UUID for idempotency
   activityId: string;
