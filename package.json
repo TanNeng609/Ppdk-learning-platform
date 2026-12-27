@@ -18,12 +18,14 @@
     "format:check": "prettier --check \"packages/*/src/**/*.{ts,tsx,css,json}\"",
     "typecheck": "npm run typecheck --workspace=packages/database && npm run typecheck --workspace=packages/backend-api && npm run typecheck --workspace=packages/frontend-client",
     "test": "npm run test --workspace=packages/backend-api && npm run test --workspace=packages/frontend-client",
+    "test:e2e": "playwright test",
     "db:generate": "npm run db:generate --workspace=packages/database",
     "db:migrate": "npm run db:migrate --workspace=packages/database",
     "db:seed": "npm run db:seed --workspace=packages/database"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.15.0",
     "prettier": "^3.4.1",
     "typescript": "^5.7.2",
