@@ -4,6 +4,8 @@ import { createRoot, Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChildBoardPage, getFriendlyActivityTypeName } from '../ChildBoardPage';
+import { rewardProgress } from '../RewardBar';
+import { saveAuthSession, saveAvatar } from '../../pages/visual-login/authSession';
 import { HttpClient } from '../../api-client/HttpClient';
 
 describe('ChildBoardPage (Mocked API Unit Tests)', () => {
@@ -26,10 +28,10 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
   });
 
   it('maps technical activity types to child-friendly display names', () => {
-    expect(getFriendlyActivityTypeName('LITERACY')).toBe('Literacy & Communication');
-    expect(getFriendlyActivityTypeName('NUMERACY')).toBe('Numeracy & Cognitive Skills');
-    expect(getFriendlyActivityTypeName('SOCIAL')).toBe('Social & Living Skills');
-    expect(getFriendlyActivityTypeName('SHAPE_MATCHING')).toBe('SHAPE_MATCHING');
+    expect(getFriendlyActivityTypeName('LITERACY')).toBe('Words & Matching');
+    expect(getFriendlyActivityTypeName('NUMERACY')).toBe('Counting & Numbers');
+    expect(getFriendlyActivityTypeName('SOCIAL')).toBe('Feelings & Habits');
+    expect(getFriendlyActivityTypeName('SHAPE_MATCHING')).toBe('Shape Matching');
   });
 
   it('shows loading state then renders assigned activities, friendly labels, and rewards', async () => {
@@ -110,14 +112,55 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
     });
 
     expect(container.textContent).toContain('Match the Animal: Cat');
-    expect(container.textContent).toContain('Level 3');
-    expect(container.textContent).toContain('Literacy & Communication');
-    expect(container.textContent).toContain('Numeracy & Cognitive Skills');
+    expect(container.textContent).toContain('Lv 3');
+    expect(container.textContent).toContain('Words & Matching');
+    expect(container.textContent).toContain('Counting & Numbers');
     expect(container.textContent).toContain('8 Stars');
     expect(container.textContent).toContain('First Star Explorer');
     expect(container.textContent).toContain('Bright Learner');
     const img = container.querySelector('article img');
     expect(img?.getAttribute('src')).toBe('/assets/flashcards-svg/cat.svg');
+  });
+
+  it.each([
+    [0, 0, 'Earn 1 star to unlock your first badge!'],
+    [1, 1, 'Earn 4 more stars to unlock your next badge!'],
+    [4, 4, 'Earn 1 more star to unlock your next badge!'],
+    [5, 5, 'Earn 5 more stars to unlock your next badge!'],
+    [6, 1, 'Earn 4 more stars to unlock your next badge!'],
+    [10, 5, 'Wow! You unlocked every badge!'],
+    [27, 5, 'Wow! You unlocked every badge!'],
+  ])('shows the right progress for %i stars', (stars, filled, message) => {
+    expect(rewardProgress(stars)).toMatchObject({ filled, message });
+  });
+
+  it('greets the signed-in child with their picture, and Switch Kid signs them out', async () => {
+    saveAuthSession('fake-child-jwt', { id: 'child-1', fullName: 'Adam', role: 'CHILD' });
+    saveAvatar('child-1', 'avatars/cat.svg');
+    vi.spyOn(HttpClient, 'get').mockRejectedValue(new Error('offline'));
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter>
+          <ChildBoardPage />
+        </MemoryRouter>,
+      );
+    });
+
+    expect(container.querySelector('h1')?.textContent).toBe('Hi, Adam!');
+    expect(container.querySelector('header img')?.getAttribute('src')).toBe(
+      '/assets/avatars/cat.svg',
+    );
+
+    const switchKid = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Switch Kid',
+    );
+    await act(async () => {
+      switchKid?.click();
+    });
+    expect(localStorage.getItem('ppdk_token')).toBeNull();
+    expect(localStorage.getItem('ppdk_user')).toBeNull();
+    expect(localStorage.getItem('ppdk_avatar')).toBeNull();
   });
 
   it('displays 0 Stars and friendly message when child has no earned badges', async () => {
@@ -140,7 +183,7 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
     });
 
     expect(container.textContent).toContain('0 Stars');
-    expect(container.textContent).toContain('Complete activities to earn your first badge!');
+    expect(container.textContent).toContain('Earn 1 star to unlock your first badge!');
     expect(container.textContent).toContain('No activities assigned yet');
   });
 
@@ -181,7 +224,7 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
 
     expect(container.textContent).toContain('Rewards are temporarily unavailable right now');
     expect(container.textContent).toContain('Pick the Happy Face');
-    expect(container.textContent).toContain('Social & Living Skills');
+    expect(container.textContent).toContain('Feelings & Habits');
   });
 
   it('applies sensoryPref from /auth/me when available and persists manual toggles', async () => {
@@ -205,7 +248,7 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
     });
 
     expect(container.textContent).toContain('Sound: Off');
-    expect(container.textContent).toContain('Motion: Reduced');
+    expect(container.textContent).toContain('Calm Mode: On');
 
     const soundBtn = Array.from(container.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Sound:'),

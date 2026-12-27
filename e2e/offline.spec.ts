@@ -18,7 +18,7 @@ async function login(page: Page) {
   await page.getByRole('button', { name: 'Apple (2)' }).click();
   await page.getByRole('button', { name: 'Sun (3)' }).click();
   await expect(page).toHaveURL(/\/child$/);
-  await expect(page.getByRole('heading', { name: 'My Learning Board' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Hi, ${childName}!` })).toBeVisible();
   await expect(page.getByRole('heading', { name: titles[0] })).toBeVisible();
 }
 

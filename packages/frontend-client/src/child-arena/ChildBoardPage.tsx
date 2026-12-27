@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AssignedActivityDTO, SensoryPreference } from '@ppdk/database';
 import { HttpClient } from '../api-client/HttpClient';
 import { activityCache } from '../offline-queue/activityCache';
 import { currentChildId } from '../offline-queue/queueManager';
 import { gardenPack } from './activities/literacy-communication/word-garden/entry';
-import { BigButton } from '../components/BigButton';
+import { LeafIcon, SpeakerIcon, SpeakerOffIcon, StarIcon, SunMark } from '../components/icons';
+import { clearAuthSession, getStoredAvatar, getStoredUser } from '../pages/visual-login/authSession';
 import { mediaUrl } from '../utils/mediaUrl';
 import { getSensoryPreference, setSensoryPreference } from '../utils/sensoryPref';
+import { RewardBar } from './RewardBar';
+import './board.css';
 
 export interface ChildRewardsDTO {
   totalStars: number;
@@ -19,26 +22,95 @@ export interface ChildRewardsDTO {
   }>;
 }
 
-const literacyLink: React.CSSProperties = {
-  display: 'flex',
-  minHeight: 64,
-  alignItems: 'center',
-  justifyContent: 'center',
-  textDecoration: 'none',
-  borderRadius: 16,
-  fontSize: '1.2rem',
-  fontWeight: 700,
-};
-
+/** Section titles in words a child knows, in the order they appear on the board. */
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
-  LITERACY: 'Literacy & Communication',
-  NUMERACY: 'Numeracy & Cognitive Skills',
-  SOCIAL: 'Social & Living Skills',
+  LITERACY: 'Words & Matching',
+  NUMERACY: 'Counting & Numbers',
+  SOCIAL: 'Feelings & Habits',
 };
 
+/** A type added later still gets a readable title, for example SHAPE_MATCHING: "Shape Matching". */
 export function getFriendlyActivityTypeName(type: string): string {
-  return ACTIVITY_TYPE_LABELS[type] ?? type;
+  return (
+    ACTIVITY_TYPE_LABELS[type] ??
+    type
+      .toLowerCase()
+      .split('_')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ')
+  );
 }
+
+/** One section per activity type: the three known types first, then any newer ones. */
+function groupByType(activities: AssignedActivityDTO[]) {
+  const types = new Set([
+    ...Object.keys(ACTIVITY_TYPE_LABELS),
+    ...activities.map((item) => item.activity.type),
+  ]);
+  return [...types]
+    .map((type) => ({ type, items: activities.filter((item) => item.activity.type === type) }))
+    .filter((group) => group.items.length > 0);
+}
+
+const ActivityCard: React.FC<{ item: AssignedActivityDTO }> = ({ item }) => {
+  const { activity } = item;
+  const titleId = `task-${item.assignmentId}`;
+  return (
+    <article className="task">
+      <div className="task__stage">
+        {activity.visualAssetUrl && (
+          <img
+            src={mediaUrl(activity.visualAssetUrl)}
+            alt=""
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+        )}
+        <span className="task__level">
+          <StarIcon /> Lv {item.difficultyLevel}
+        </span>
+      </div>
+
+      <div className="task__body">
+        <h3 id={titleId} className="pk-title">
+          {activity.title}
+        </h3>
+        <div className="task__actions">
+          {gardenPack(activity) ? (
+            <>
+              <Link
+                to={`/child/activity/${activity.id}?game=garden`}
+                state={{ activity }}
+                aria-label={`Play 6 levels — ${activity.title}`}
+                className="pk-block pk-btn"
+              >
+                Play 6 levels
+              </Link>
+              <Link
+                to={`/child/activity/${activity.id}`}
+                state={{ activity }}
+                aria-label={`Quick match — ${activity.title}`}
+                className="pk-block pk-btn task__second"
+              >
+                Quick match
+              </Link>
+            </>
+          ) : (
+            <Link
+              to={`/child/activity/${activity.id}`}
+              state={{ activity }}
+              aria-describedby={titleId}
+              className="pk-block pk-btn"
+            >
+              Play
+            </Link>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+};
 
 export const DEMO_FALLBACK_ACTIVITIES: AssignedActivityDTO[] = [
   {
@@ -118,6 +190,7 @@ export const DEMO_FALLBACK_ACTIVITIES: AssignedActivityDTO[] = [
  */
 export const ChildBoardPage: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [activities, setActivities] = useState<AssignedActivityDTO[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -248,299 +321,107 @@ export const ChildBoardPage: React.FC = () => {
     });
   };
 
+  const child = getStoredUser();
+  const avatarUrl = child ? getStoredAvatar(child.id) : null;
+
+  const switchKid = () => {
+    clearAuthSession();
+    navigate('/login', { replace: true });
+  };
+
   return (
-    <main style={{ padding: '24px', maxWidth: '1000px', margin: '0 auto' }}>
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '12px',
-          marginBottom: '20px',
-        }}
-      >
-        <h1 style={{ fontSize: '2rem', color: '#0f172a', margin: 0 }}>My Learning Board</h1>
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-          <BigButton
+    <main className="board">
+      <header className="board__header">
+        <div className="board__hello">
+          {avatarUrl ? <img src={mediaUrl(avatarUrl)} alt="" width={84} height={84} /> : <SunMark />}
+          <h1 className="pk-title">{child?.fullName ? `Hi, ${child.fullName}!` : 'Hi there!'}</h1>
+          <button type="button" className="pk-pill" onClick={switchKid}>
+            Switch Kid
+          </button>
+        </div>
+        <div className="board__settings">
+          <button
             type="button"
-            variant="secondary"
+            className="pk-pill pill--sound"
             onClick={toggleSound}
             aria-pressed={sensoryPref.soundOn}
           >
-            {sensoryPref.soundOn ? '🔊 Sound: On' : '🔇 Sound: Off'}
-          </BigButton>
-          <BigButton
+            {sensoryPref.soundOn ? <SpeakerIcon /> : <SpeakerOffIcon />}
+            {sensoryPref.soundOn ? 'Sound: On' : 'Sound: Off'}
+          </button>
+          <button
             type="button"
-            variant="secondary"
+            className="pk-pill pill--calm"
             onClick={toggleReducedMotion}
             aria-pressed={sensoryPref.reducedMotion}
           >
-            {sensoryPref.reducedMotion ? 'Motion: Reduced' : 'Motion: Normal'}
-          </BigButton>
+            <LeafIcon />
+            {sensoryPref.reducedMotion ? 'Calm Mode: On' : 'Calm Mode: Off'}
+          </button>
         </div>
-      </div>
+      </header>
 
       {isDemoMode && (
-        <div
-          role="status"
-          style={{
-            marginBottom: '20px',
-            padding: '12px 16px',
-            borderRadius: '12px',
-            backgroundColor: '#eff6ff',
-            border: '1px solid #bfdbfe',
-            color: '#1e3a8a',
-            fontWeight: 600,
-          }}
-        >
+        <div role="status" className="board__panel board__panel--note">
           Demo Preview Mode: sign in as a child to load live assignments and rewards.
         </div>
       )}
 
       {!isDemoMode && (
-        <section
-          aria-label="My Rewards"
-          style={{
-            marginBottom: '24px',
-            padding: '20px 24px',
-            borderRadius: '20px',
-            backgroundColor: '#ffffff',
-            boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)',
-          }}
-        >
-          {rewardsLoading && (
-            <p role="status" style={{ margin: 0, color: '#475569', fontWeight: 600 }}>
-              Loading your stars and badges...
-            </p>
-          )}
+        <section aria-label="My Rewards" className="board__panel">
+          {rewardsLoading && <p role="status">Loading your stars and badges...</p>}
 
           {!rewardsLoading && rewardsError && (
-            <p role="status" style={{ margin: 0, color: '#b45309', fontWeight: 600 }}>
+            <p role="status">
               Rewards are temporarily unavailable right now. You can still play your activities!
             </p>
           )}
 
-          {!rewardsLoading && !rewardsError && rewards && (
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '16px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <span style={{ fontSize: '2rem', color: '#eab308' }} aria-hidden="true">
-                  ★
-                </span>
-                <div>
-                  <div style={{ fontSize: '0.9rem', color: '#475569', fontWeight: 600 }}>
-                    Total Stars
-                  </div>
-                  <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a' }}>
-                    {rewards.totalStars} {rewards.totalStars === 1 ? 'Star' : 'Stars'}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ flex: '1 1 320px' }}>
-                {rewards.badges.length === 0 ? (
-                  <p style={{ margin: 0, color: '#475569', fontWeight: 600 }}>
-                    Complete activities to earn your first badge!
-                  </p>
-                ) : (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                    {rewards.badges.map((badge) => (
-                      <div
-                        key={badge.badgeId}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '8px 14px',
-                          borderRadius: '999px',
-                          backgroundColor: '#fef3c7',
-                          border: '2px solid #f59e0b',
-                          color: '#78350f',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {badge.badgeGraphicUrl && (
-                          <img
-                            src={mediaUrl(badge.badgeGraphicUrl)}
-                            alt=""
-                            style={{ width: '24px', height: '24px', objectFit: 'contain' }}
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).style.display = 'none';
-                            }}
-                          />
-                        )}
-                        <span>{badge.badgeTitle}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          {!rewardsLoading && !rewardsError && rewards && <RewardBar rewards={rewards} />}
         </section>
       )}
 
       {loading && (
-        <div role="status" style={{ padding: '48px', textAlign: 'center', fontSize: '1.25rem' }}>
+        <div role="status" className="board__panel board__panel--note">
           Loading your learning activities...
         </div>
       )}
 
       {!loading && error && (
-        <div
-          role="alert"
-          style={{
-            padding: '32px',
-            textAlign: 'center',
-            backgroundColor: '#fef2f2',
-            borderRadius: '20px',
-            border: '2px solid #fecaca',
-          }}
-        >
-          <h2 style={{ margin: '0 0 12px', color: '#991b1b' }}>Could not load activities</h2>
-          <p style={{ margin: '0 0 20px', color: '#7f1d1d' }}>{error}</p>
-          <BigButton type="button" onClick={() => void loadBoardData()}>
+        <div role="alert" className="board__panel board__panel--note">
+          <h2 className="pk-title">Could not load activities</h2>
+          <p style={{ marginBottom: 16 }}>{error}</p>
+          <button type="button" className="pk-block pk-btn" onClick={() => void loadBoardData()}>
             Try Again
-          </BigButton>
+          </button>
         </div>
       )}
 
       {!loading && !error && activities.length === 0 && (
-        <div
-          role="status"
-          style={{
-            padding: '48px',
-            textAlign: 'center',
-            backgroundColor: '#ffffff',
-            borderRadius: '20px',
-          }}
-        >
-          <h2 style={{ margin: '0 0 8px', color: '#0f172a' }}>No activities assigned yet</h2>
-          <p style={{ margin: 0, color: '#475569' }}>
-            Ask your teacher to assign an activity to your learning plan.
-          </p>
+        <div role="status" className="board__panel board__panel--note">
+          <h2 className="pk-title">No activities assigned yet</h2>
+          <p>Ask your teacher to assign an activity to your learning plan.</p>
         </div>
       )}
 
-      {!loading && !error && activities.length > 0 && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: '20px',
-          }}
-        >
-          {activities.map((item) => (
-            <article
-              key={item.assignmentId}
-              style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '20px',
-                padding: '24px',
-                boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '16px',
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '8px',
-                    flexWrap: 'wrap',
-                    marginBottom: '12px',
-                  }}
-                >
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '4px 12px',
-                      borderRadius: '999px',
-                      backgroundColor: '#dbeafe',
-                      color: '#1e40af',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    {getFriendlyActivityTypeName(item.activity.type)}
-                  </span>
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      padding: '4px 12px',
-                      borderRadius: '999px',
-                      backgroundColor: '#fef3c7',
-                      color: '#92400e',
-                      fontSize: '0.85rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    Level {item.difficultyLevel}
-                  </span>
-                </div>
-
-                {item.activity.visualAssetUrl && (
-                  <div style={{ textAlign: 'center', margin: '12px 0' }}>
-                    <img
-                      src={mediaUrl(item.activity.visualAssetUrl)}
-                      alt={item.activity.title}
-                      style={{ width: gardenPack(item.activity) ? '144px' : '96px', height: gardenPack(item.activity) ? '120px' : '96px', objectFit: 'contain' }}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).style.display = 'none';
-                      }}
-                    />
-                  </div>
-                )}
-
-                <h2 style={{ fontSize: '1.35rem', margin: '8px 0 0', color: '#0f172a' }}>
-                  {item.activity.title}
-                </h2>
-              </div>
-
-              {gardenPack(item.activity) ? (
-                <div style={{ display: 'grid', gap: 10 }}>
-                  <Link
-                    to={`/child/activity/${item.activity.id}?game=garden`}
-                    state={{ activity: item.activity }}
-                    aria-label={`Play 6 levels — ${item.activity.title}`}
-                    style={{ ...literacyLink, backgroundColor: '#08795e', color: '#fff' }}
-                  >
-                    Play 6 levels
-                  </Link>
-                  <Link
-                    to={`/child/activity/${item.activity.id}`}
-                    state={{ activity: item.activity }}
-                    aria-label={`Quick match — ${item.activity.title}`}
-                    style={{ ...literacyLink, backgroundColor: '#dbeafe', color: '#1e40af' }}
-                  >
-                    Quick match
-                  </Link>
-                </div>
-              ) : (
-                <Link
-                  to={`/child/activity/${item.activity.id}`}
-                  state={{ activity: item.activity }}
-                  style={{ textDecoration: 'none' }}
-                >
-                  <BigButton style={{ width: '100%' }}>Play</BigButton>
-                </Link>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+      {!loading &&
+        !error &&
+        groupByType(activities).map(({ type, items }) => (
+          <section
+            key={type}
+            className={`skill skill--${type}`}
+            aria-labelledby={`skill-${type}`}
+          >
+            <h2 id={`skill-${type}`} className="pk-title">
+              {getFriendlyActivityTypeName(type)}
+            </h2>
+            <div className="skill__cards">
+              {items.map((item) => (
+                <ActivityCard key={item.assignmentId} item={item} />
+              ))}
+            </div>
+          </section>
+        ))}
     </main>
   );
 };
