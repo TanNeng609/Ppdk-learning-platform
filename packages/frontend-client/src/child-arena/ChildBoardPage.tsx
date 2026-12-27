@@ -4,6 +4,7 @@ import { AssignedActivityDTO, SensoryPreference } from '@ppdk/database';
 import { HttpClient } from '../api-client/HttpClient';
 import { activityCache } from '../offline-queue/activityCache';
 import { currentChildId } from '../offline-queue/queueManager';
+import { gardenPack } from './activities/literacy-communication/word-garden/entry';
 import { BigButton } from '../components/BigButton';
 import { mediaUrl } from '../utils/mediaUrl';
 import { getSensoryPreference, setSensoryPreference } from '../utils/sensoryPref';
@@ -17,6 +18,17 @@ export interface ChildRewardsDTO {
     unlockedAt: string;
   }>;
 }
+
+const literacyLink: React.CSSProperties = {
+  display: 'flex',
+  minHeight: 64,
+  alignItems: 'center',
+  justifyContent: 'center',
+  textDecoration: 'none',
+  borderRadius: 16,
+  fontSize: '1.2rem',
+  fontWeight: 700,
+};
 
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
   LITERACY: 'Literacy & Communication',
@@ -484,7 +496,7 @@ export const ChildBoardPage: React.FC = () => {
                     <img
                       src={mediaUrl(item.activity.visualAssetUrl)}
                       alt={item.activity.title}
-                      style={{ width: '96px', height: '96px', objectFit: 'contain' }}
+                      style={{ width: gardenPack(item.activity) ? '144px' : '96px', height: gardenPack(item.activity) ? '120px' : '96px', objectFit: 'contain' }}
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).style.display = 'none';
                       }}
@@ -497,13 +509,34 @@ export const ChildBoardPage: React.FC = () => {
                 </h2>
               </div>
 
-              <Link
-                to={`/child/activity/${item.activity.id}`}
-                state={{ activity: item.activity }}
-                style={{ textDecoration: 'none' }}
-              >
-                <BigButton style={{ width: '100%' }}>Play</BigButton>
-              </Link>
+              {gardenPack(item.activity) ? (
+                <div style={{ display: 'grid', gap: 10 }}>
+                  <Link
+                    to={`/child/activity/${item.activity.id}?game=garden`}
+                    state={{ activity: item.activity }}
+                    aria-label={`Play 6 levels — ${item.activity.title}`}
+                    style={{ ...literacyLink, backgroundColor: '#08795e', color: '#fff' }}
+                  >
+                    Play 6 levels
+                  </Link>
+                  <Link
+                    to={`/child/activity/${item.activity.id}`}
+                    state={{ activity: item.activity }}
+                    aria-label={`Quick match — ${item.activity.title}`}
+                    style={{ ...literacyLink, backgroundColor: '#dbeafe', color: '#1e40af' }}
+                  >
+                    Quick match
+                  </Link>
+                </div>
+              ) : (
+                <Link
+                  to={`/child/activity/${item.activity.id}`}
+                  state={{ activity: item.activity }}
+                  style={{ textDecoration: 'none' }}
+                >
+                  <BigButton style={{ width: '100%' }}>Play</BigButton>
+                </Link>
+              )}
             </article>
           ))}
         </div>

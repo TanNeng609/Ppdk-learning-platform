@@ -1,3 +1,4 @@
+import { evaluateGarden } from './word-garden/rounds';
 import { LiteracyActivityContent, LiteracyAnswer, LiteracyQuestion } from './literacy.types';
 
 export function getLiteracyQuestions(content: LiteracyActivityContent): LiteracyQuestion[] {
@@ -22,6 +23,9 @@ export function evaluateLiteracyAnswer(
   content: LiteracyActivityContent,
   answer: LiteracyAnswer,
 ): { correct: boolean; accuracy: number } {
+  if (content.gardenPack && answer.garden) {
+    return evaluateGarden({ pack: content.gardenPack, level: answer.garden.level }, answer.garden);
+  }
   const questions = getLiteracyQuestions(content);
 
   if (Array.isArray(answer.answers) && answer.answers.length > 0) {

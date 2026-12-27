@@ -8,6 +8,7 @@ import { HttpClient, HttpError } from '../api-client/HttpClient';
 import { OfflineSync } from '../api-client/OfflineSync';
 import { currentChildId, queueManager } from '../offline-queue/queueManager';
 import { activityCache } from '../offline-queue/activityCache';
+import { gardenPack } from './activities/literacy-communication/word-garden/entry';
 import { DEMO_FALLBACK_ACTIVITIES } from './ChildBoardPage';
 
 function generateAttemptId(): string {
@@ -100,6 +101,14 @@ export const ActivityPage: React.FC = () => {
     );
   }
 
+  // Only the two assigned seed activities offer this optional set of practice rounds.
+  const pack = new URLSearchParams(location.search).get('game') === 'garden'
+    ? gardenPack(activity)
+    : null;
+  const playable = pack
+    ? { ...activity, content: { ...activity.content, gardenPack: pack } }
+    : activity;
+
   const handleComplete = async (result: {
     correct: boolean;
     accuracy: number;
@@ -183,7 +192,7 @@ export const ActivityPage: React.FC = () => {
         )}
       </div>
 
-      <ActivityCanvas activity={activity} onComplete={(res) => void handleComplete(res)} />
+      <ActivityCanvas key={pack ?? activity.id} activity={playable} onComplete={(res) => void handleComplete(res)} />
 
       <RewardModal
         open={rewardStars !== null}

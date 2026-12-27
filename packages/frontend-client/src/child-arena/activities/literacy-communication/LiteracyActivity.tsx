@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LiteracyActivityContent, LiteracyAnswer } from './literacy.types';
+import { WordGarden } from './word-garden/WordGarden';
 import { getLiteracyQuestions } from './literacy.evaluate';
 import { BigButton } from '../../../components/BigButton';
 import { mediaUrl } from '../../../utils/mediaUrl';
@@ -11,6 +12,16 @@ import { playPositiveChime, speakPrompt } from '../../../utils/audio';
  * Owner: Tan Wei Neng (TWN)
  */
 export const LiteracyActivity: React.FC<{
+  content: LiteracyActivityContent;
+  onAnswer: (answer: LiteracyAnswer) => void;
+}> = ({ content, onAnswer }) => {
+  if (content.gardenPack === 'animals' || content.gardenPack === 'fruit') {
+    return <WordGarden pack={content.gardenPack} onAnswer={onAnswer} />;
+  }
+  return <QuickMatch content={content} onAnswer={onAnswer} />;
+};
+
+const QuickMatch: React.FC<{
   content: LiteracyActivityContent;
   onAnswer: (answer: LiteracyAnswer) => void;
 }> = ({ content, onAnswer }) => {
