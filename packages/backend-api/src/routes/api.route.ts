@@ -9,6 +9,7 @@ import { activityController } from '../modules/activity/activityController';
 import { progressController } from '../modules/progress/progressController';
 import { attemptSchema, syncSchema } from '../modules/progress/progressSchemas';
 import { reportController } from '../modules/reporting/reportController';
+import { planSchema } from '../modules/reporting/planSchema';
 
 /**
  * Central API router with role guard per route.
@@ -38,7 +39,8 @@ apiRouter.get('/children/me/rewards', requireAuth, requireRole('CHILD'), asyncHa
 
 // UC5, UC6, UC7: Teacher Dashboard & Reporting (strictly TEACHER role)
 apiRouter.get('/teacher/children', requireAuth, requireRole('TEACHER'), asyncHandler(reportController.listChildren));
-apiRouter.put('/teacher/children/:id/plan', requireAuth, requireRole('TEACHER'), asyncHandler(reportController.customizePlan));
+apiRouter.get('/teacher/activities', requireAuth, requireRole('TEACHER'), asyncHandler(reportController.listActivities));
+apiRouter.put('/teacher/children/:id/plan', requireAuth, requireRole('TEACHER'), validateBody(planSchema), asyncHandler(reportController.customizePlan));
 apiRouter.get('/teacher/analytics/class', requireAuth, requireRole('TEACHER'), asyncHandler(reportController.getClassAnalytics));
 apiRouter.get('/teacher/analytics/children/:id', requireAuth, requireRole('TEACHER'), asyncHandler(reportController.getChildAnalytics));
 apiRouter.get('/teacher/reports/children/:id.pdf', requireAuth, requireRole('TEACHER'), asyncHandler(reportController.exportChildPdf));
