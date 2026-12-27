@@ -22,7 +22,7 @@ const INVALID_TEACHER_CREDENTIALS_MESSAGE = 'Invalid email or password';
 const INVALID_CHILD_CREDENTIALS_MESSAGE = 'Invalid avatar or PIN';
 const CHILD_LOCKED_MESSAGE = 'Account is temporarily locked due to too many wrong PIN attempts';
 
-function parseSensoryPref(raw: unknown): SensoryPreference {
+export function parseSensoryPref(raw: unknown): SensoryPreference {
   if (raw && typeof raw === 'object') {
     const record = raw as Record<string, unknown>;
     return {
