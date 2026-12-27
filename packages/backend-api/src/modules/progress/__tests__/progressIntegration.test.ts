@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrismaClient } from '@ppdk/database';
 import { ProgressRepository } from '../progressRepository';
 import { ProgressService } from '../progressService';
@@ -22,7 +22,8 @@ const attempt = (n: number) => ({
 
 describe('Progress module (live PostgreSQL)', () => {
   const prisma = new PrismaClient({ datasources: { db: { url: TEST_DB_URL } } });
-  const service = new ProgressService(new ProgressRepository(prisma));
+  const notify = vi.fn();
+  const service = new ProgressService(new ProgressRepository(prisma), notify);
   let dbAvailable = false;
 
   const removeFixtures = async () => {
@@ -84,6 +85,7 @@ describe('Progress module (live PostgreSQL)', () => {
 
   beforeEach(async () => {
     if (!dbAvailable) return;
+    notify.mockReset();
     await prisma.activityAttemptLog.deleteMany({ where: { childId } });
     await prisma.childBadge.deleteMany({ where: { childId } });
   });
@@ -101,19 +103,32 @@ describe('Progress module (live PostgreSQL)', () => {
     expect(results.every((r) => r.ok)).toBe(true);
     expect(await prisma.activityAttemptLog.count({ where: { childId } })).toBe(1);
     expect((await service.getRewards(childId)).totalStars).toBe(3);
+    await vi.waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(notify.mock.calls).toEqual([
+      [
+        teacherId,
+        expect.objectContaining({
+          childName: 'Progress Child',
+          activityTitle: 'Progress Activity',
+          starsEarned: 3,
+        }),
+      ],
+    ]);
   });
 
   it('unlocks each badge once when different attempts arrive at the same time', async (ctx) => {
     if (!dbAvailable) return ctx.skip();
     const results = await Promise.all([1, 2, 3].map((n) => service.recordAttempt(childId, attempt(n))));
+    // Ignore other badges, so this also passes on a database that has the demo data.
+    const ours = (id: string) => badgeIds.includes(id);
     const unlocked = results.flatMap((r) =>
       r.ok ? r.reward.newlyUnlockedBadges.map((b) => b.badgeId) : [],
     );
-    expect(unlocked.sort()).toEqual(badgeIds);
+    expect(unlocked.filter(ours).sort()).toEqual(badgeIds);
 
     const rewards = await service.getRewards(childId);
     expect(rewards.totalStars).toBe(9);
-    expect(rewards.badges.map((b) => b.badgeId)).toEqual(badgeIds);
+    expect(rewards.badges.map((b) => b.badgeId).filter(ours)).toEqual(badgeIds);
   });
 
   it('can safely receive the same offline batch twice', async (ctx) => {

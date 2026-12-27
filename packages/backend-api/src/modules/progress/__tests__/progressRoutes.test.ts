@@ -34,6 +34,11 @@ class FakeRepository {
     this.owned
       .filter((o) => o.childId === childId)
       .map((o) => ({ ...o, badge: BADGES.find((b) => b.badgeId === o.badgeId)! }));
+  findUpdateDetails = async (childId: string, activityId: string) => ({
+    teacherId: 'teacher-1',
+    childName: `Name of ${childId}`,
+    activityTitle: `Title of ${activityId}`,
+  });
   unlockBadges = async (childId: string, badgeIds: string[], unlockedAt: Date) => {
     this.owned.push(...badgeIds.map((badgeId) => ({ childId, badgeId, unlockedAt })));
   };
@@ -56,10 +61,12 @@ const bearer = (sub: string) =>
 describe('Progress API', () => {
   let repo: FakeRepository;
   let app: express.Express;
+  const notify = vi.fn();
 
   beforeEach(() => {
+    notify.mockReset();
     repo = new FakeRepository();
-    const service = new ProgressService(repo as unknown as ProgressRepository);
+    const service = new ProgressService(repo as unknown as ProgressRepository, notify);
     const controller = createProgressController(service);
     app = express();
     app.use(express.json(), requireAuth);
@@ -133,6 +140,35 @@ describe('Progress API', () => {
     expect(res.body.results.map((r: { attemptId: string }) => r.attemptId)).toEqual(['a-1', 'a-3']);
     expect(res.body.rejected).toEqual([{ attemptId: 'a-2', reason: 'NOT_ASSIGNED' }]);
     expect(repo.attempts.every((a) => a.syncedFromOffline)).toBe(true);
+  });
+
+  it('tells the teacher once about each new attempt, and never about a refused one', async () => {
+    await post('/attempts', attempt('a-1'));
+    await post('/attempts', attempt('a-1'));
+    await post('/attempts', attempt('a-2', { activityId: 'not-assigned' }));
+    await post('/attempts/sync', { attempts: [attempt('a-1'), attempt('a-3')] });
+
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(2));
+    expect(notify.mock.calls[0]).toEqual([
+      'teacher-1',
+      {
+        childId: 'child-a',
+        childName: 'Name of child-a',
+        activityId: 'act-1',
+        activityTitle: 'Title of act-1',
+        starsEarned: 3,
+        accuracyScore: 100,
+        completedAt: '2026-12-20T08:00:01.000Z',
+      },
+    ]);
+  });
+
+  it('answers the child without waiting for the live update, even if it fails', async () => {
+    let fail: (error: Error) => void = () => {};
+    repo.findUpdateDetails = () => new Promise((_resolve, reject) => (fail = reject));
+    expect((await post('/attempts', attempt('a-1'))).status).toBe(200);
+    fail(new Error('database is down'));
+    expect((await post('/attempts', attempt('a-2'))).status).toBe(200);
   });
 
   it('returns the total stars and badges of the logged-in child only', async () => {
