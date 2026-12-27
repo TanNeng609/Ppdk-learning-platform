@@ -72,6 +72,20 @@ export class ProgressRepository extends ProgressStore {
     super(prisma);
   }
 
+  /** Names and teacher needed for a live update. */
+  async findUpdateDetails(childId: string, activityId: string) {
+    const [child, activity] = await Promise.all([
+      this.prisma.childProfile.findUnique({ where: { userId: childId }, include: { user: true } }),
+      this.prisma.learningActivity.findUnique({ where: { id: activityId } }),
+    ]);
+    if (!child || !activity) return null;
+    return {
+      teacherId: child.teacherId,
+      childName: child.user.fullName,
+      activityTitle: activity.title,
+    };
+  }
+
   /**
    * Runs `work` in one transaction. The child's row is locked first, so two attempts sent at the
    * same time are counted one after the other and cannot miss or repeat a badge.

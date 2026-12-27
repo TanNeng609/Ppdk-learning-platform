@@ -1,6 +1,8 @@
 import { AttemptSubmissionDTO, RewardResultDTO } from '@ppdk/database';
+import { emitProgressUpdate } from '../../shared/services/notification';
 import { calculateRewardStars } from '../../shared/services/rewardsRules';
-import { ProgressRepository, ProgressStore } from './progressRepository';
+import { logger } from '../../shared/utils/logger';
+import { NewAttempt, ProgressRepository, ProgressStore } from './progressRepository';
 
 export type RejectReason = 'NOT_ASSIGNED' | 'ID_CONFLICT';
 
@@ -29,10 +31,14 @@ export interface ChildRewards {
  * Owner: Luqmaan Hyder Bhat (LHB)
  */
 export class ProgressService {
-  constructor(private readonly repo: ProgressRepository = new ProgressRepository()) {}
+  constructor(
+    private readonly repo: ProgressRepository = new ProgressRepository(),
+    private readonly notify: typeof emitProgressUpdate = emitProgressUpdate,
+  ) {}
 
   async recordAttempt(childId: string, attempt: AttemptSubmissionDTO): Promise<RecordResult> {
-    return this.repo.updateChildProgress(childId, async (store) => {
+    let newAttempt: NewAttempt | undefined;
+    const result = await this.repo.updateChildProgress<RecordResult>(childId, async (store) => {
       // A resent attempt returns its original reward and is never counted twice.
       const existing = await store.findAttempt(attempt.id);
       if (existing) {
@@ -59,8 +65,13 @@ export class ProgressService {
       });
 
       await this.unlockReachedBadges(store, childId, completedAt);
+      newAttempt = saved;
       return { ok: true, reward: await this.buildReward(store, saved) };
     });
+
+    // Only after the save has succeeded, and not awaited, so the child never waits for it.
+    if (newAttempt) void this.notifyTeacher(newAttempt);
+    return result;
   }
 
   async syncOfflineAttempts(
@@ -94,6 +105,25 @@ export class ProgressService {
         unlockedAt: unlockedAt.toISOString(),
       })),
     };
+  }
+
+  /** A failed live update is only logged: the attempt is already saved. */
+  private async notifyTeacher(attempt: NewAttempt): Promise<void> {
+    try {
+      const details = await this.repo.findUpdateDetails(attempt.childId, attempt.activityId);
+      if (!details) return;
+      this.notify(details.teacherId, {
+        childId: attempt.childId,
+        childName: details.childName,
+        activityId: attempt.activityId,
+        activityTitle: details.activityTitle,
+        starsEarned: attempt.starsEarned,
+        accuracyScore: attempt.accuracyScore,
+        completedAt: attempt.completedAt.toISOString(),
+      });
+    } catch (error) {
+      logger.error('Live update failed', { attemptId: attempt.id, error: String(error) });
+    }
   }
 
   private async unlockReachedBadges(store: ProgressStore, childId: string, unlockedAt: Date) {
