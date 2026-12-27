@@ -7,14 +7,17 @@ import {
   getStoredUser,
   subscribeAuthChange,
 } from '../pages/visual-login/authSession';
+import { TEACHER_LOGIN_PATH, isTeacherLogin } from '../pages/visual-login/loginMode';
+import { SunMark } from './icons';
 
 function readAuthenticatedUser(): AuthUser | null {
   return getStoredToken() ? getStoredUser() : null;
 }
 
 /**
- * Common navigation bar across Child Arena, Teacher Arena, and Login.
+ * Common header across Child Arena, Teacher Arena, and Login.
  * Hides teacher links from children and provides logout clearing ppdk_token & ppdk_user.
+ * The learning board has its own greeting header, so this one is not shown there.
  * Owner: Saw Cheng Rui (SCR)
  */
 export const CommonNavBar: React.FC = () => {
@@ -34,119 +37,49 @@ export const CommonNavBar: React.FC = () => {
     navigate('/login', { replace: true });
   };
 
+  if (location.pathname === '/child') return null;
+
   const brandHref =
     user?.role === 'CHILD' ? '/child' : user?.role === 'TEACHER' ? '/teacher' : '/login';
+  const onLogin = location.pathname === '/login';
+  const onTeacherLogin = onLogin && isTeacherLogin(location.search);
 
   return (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '12px',
-        padding: '12px 24px',
-        backgroundColor: '#1e3a8a',
-        color: '#ffffff',
-      }}
-    >
-      <Link
-        to={brandHref}
-        style={{
-          color: '#ffffff',
-          textDecoration: 'none',
-          fontWeight: 700,
-          fontSize: '1.25rem',
-          minHeight: '48px',
-          display: 'inline-flex',
-          alignItems: 'center',
-        }}
-      >
-        PPDK Learning Platform
+    <header className="pk-header">
+      <Link to={brandHref} className="pk-brand">
+        <SunMark />
+        <span>
+          PPDK <b>Learning</b>
+        </span>
       </Link>
 
-      <nav
-        aria-label="Main navigation"
-        style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}
-      >
-        {user?.role === 'CHILD' && (
-          <Link
-            to="/child"
-            style={{
-              color: '#ffffff',
-              textDecoration: 'none',
-              fontWeight: 700,
-              minHeight: '64px',
-              minWidth: '64px',
-              padding: '0 16px',
-              borderRadius: '12px',
-              backgroundColor: '#1d4ed8',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+      <nav aria-label="Main navigation">
+        {onLogin ? (
+          <button
+            type="button"
+            className="pk-pill"
+            onClick={() => navigate(onTeacherLogin ? '/login' : TEACHER_LOGIN_PATH)}
           >
-            Child Board
-          </Link>
-        )}
-
-        {user?.role === 'TEACHER' && (
-          <Link
-            to="/teacher"
-            style={{
-              color: '#ffffff',
-              textDecoration: 'none',
-              fontWeight: 700,
-              minHeight: '48px',
-              padding: '0 14px',
-              borderRadius: '12px',
-              backgroundColor: '#1d4ed8',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            Teacher Arena
-          </Link>
-        )}
-
-        {user ? (
-          <>
-            <span style={{ fontWeight: 600, color: '#e2e8f0' }}>{user.fullName}</span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{
-                minWidth: '64px',
-                minHeight: '64px',
-                padding: '0 20px',
-                borderRadius: '14px',
-                border: '2px solid #ffffff',
-                backgroundColor: '#0f172a',
-                color: '#ffffff',
-                fontSize: '1.05rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Log Out
-            </button>
-          </>
+            {onTeacherLogin ? '← Back to Student Login' : 'Teacher Login'}
+          </button>
         ) : (
-          <Link
-            to="/login"
-            style={{
-              color: '#ffffff',
-              textDecoration: 'none',
-              fontWeight: 700,
-              minHeight: '48px',
-              padding: '0 14px',
-              display: 'inline-flex',
-              alignItems: 'center',
-            }}
-          >
-            Login
-          </Link>
+          user && (
+            <>
+              {user.role === 'CHILD' ? (
+                <Link to="/child" className="pk-pill">
+                  Child Board
+                </Link>
+              ) : (
+                <Link to="/teacher" className="pk-pill">
+                  Teacher Arena
+                </Link>
+              )}
+              <span className="pk-header__user">{user.fullName}</span>
+              <button type="button" className="pk-pill" onClick={handleLogout}>
+                Log Out
+              </button>
+            </>
+          )
         )}
       </nav>
     </header>

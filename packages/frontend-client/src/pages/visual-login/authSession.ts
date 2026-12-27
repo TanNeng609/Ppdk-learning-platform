@@ -2,6 +2,7 @@ import { AuthUser } from '@ppdk/database';
 
 export const TOKEN_STORAGE_KEY = 'ppdk_token';
 export const USER_STORAGE_KEY = 'ppdk_user';
+const AVATAR_STORAGE_KEY = 'ppdk_avatar';
 const AUTH_CHANGE_EVENT = 'ppdk-auth-change';
 
 export function getStoredToken(): string | null {
@@ -43,10 +44,29 @@ export function saveAuthSession(token: string, user: AuthUser): void {
   }
 }
 
+/** Kept beside ppdk_user, whose agreed shape has no picture, so the board can greet the child offline. */
+export function saveAvatar(childId: string, avatarIconUrl: string): void {
+  if (typeof localStorage === 'undefined') return;
+  localStorage.setItem(AVATAR_STORAGE_KEY, JSON.stringify({ childId, avatarIconUrl }));
+}
+
+export function getStoredAvatar(childId: string): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(AVATAR_STORAGE_KEY) ?? 'null');
+    return saved?.childId === childId && typeof saved.avatarIconUrl === 'string'
+      ? saved.avatarIconUrl
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clearAuthSession(): void {
   if (typeof localStorage === 'undefined') return;
   localStorage.removeItem(TOKEN_STORAGE_KEY);
   localStorage.removeItem(USER_STORAGE_KEY);
+  localStorage.removeItem(AVATAR_STORAGE_KEY);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
   }

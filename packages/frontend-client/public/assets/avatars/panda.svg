@@ -1,12 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="24" fill="#dcfce7" />
-  <circle cx="32" cy="34" r="14" fill="#1e293b" />
-  <circle cx="88" cy="34" r="14" fill="#1e293b" />
-  <circle cx="60" cy="66" r="36" fill="#ffffff" stroke="#1e293b" stroke-width="4" />
-  <ellipse cx="45" cy="62" rx="11" ry="9" transform="rotate(-18 45 62)" fill="#1e293b" />
-  <ellipse cx="75" cy="62" rx="11" ry="9" transform="rotate(18 75 62)" fill="#1e293b" />
-  <circle cx="46" cy="61" r="3.5" fill="#ffffff" />
-  <circle cx="74" cy="61" r="3.5" fill="#ffffff" />
-  <ellipse cx="60" cy="74" rx="7" ry="4.5" fill="#1e293b" />
-  <path d="M51 83 Q60 90 69 83" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 -9 184 184" aria-hidden="true">
+<ellipse cx="62" cy="38" rx="25" ry="25" fill="#4a3f46"/>
+<ellipse cx="62" cy="40" rx="12" ry="12" fill="#6d5f68"/>
+<g transform="translate(240) scale(-1 1)">
+<ellipse cx="62" cy="38" rx="25" ry="25" fill="#4a3f46"/>
+<ellipse cx="62" cy="40" rx="12" ry="12" fill="#6d5f68"/>
+</g>
+<ellipse cx="120" cy="94" rx="78" ry="68" fill="#ffffff"/>
+<path fill="#eef3ef" d="M46 114q74 56 148 0-14 48-74 48t-74-48"/>
+<ellipse cx="88" cy="90" rx="19" ry="23" fill="#4a3f46" transform="rotate(24 88 90)"/>
+<ellipse cx="90" cy="90" rx="7.5" ry="9.5" fill="#231a1f"/>
+<ellipse cx="87" cy="86" rx="3.4" ry="4" fill="white"/>
+<ellipse cx="66" cy="118" rx="11.5" ry="6.5" fill="#ff9086"/>
+<g transform="translate(240) scale(-1 1)">
+<ellipse cx="88" cy="90" rx="19" ry="23" fill="#4a3f46" transform="rotate(24 88 90)"/>
+<ellipse cx="90" cy="90" rx="7.5" ry="9.5" fill="#231a1f"/>
+<ellipse cx="87" cy="86" rx="3.4" ry="4" fill="white"/>
+<ellipse cx="66" cy="118" rx="11.5" ry="6.5" fill="#ff9086"/>
+</g>
+<g transform="translate(120 92) rotate(0) scale(1.05) translate(-120 -100)">
+<path fill="none" stroke="#422d35" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M120 116v6m-16 2q9 9 16-2 7 11 16 2"/>
+<path fill="#422d35" d="M114 113q6-3 12 0 2 3-6 7-8-4-6-7"/>
+</g>
 </svg>

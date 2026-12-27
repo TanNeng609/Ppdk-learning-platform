@@ -1,0 +1,216 @@
+/*
+ * PPDK theme: shared colours, fonts, buttons and header.
+ * New pages should use these variables and the .pk-* classes instead of their own colours.
+ */
+:root {
+  --pk-cream: #fffbf5;
+  --pk-white: #ffffff;
+  --pk-ink: #2e2a27;
+  --pk-ink-soft: #6b6258;
+  --pk-sand: #e8ddd0;
+  --pk-dot: #ede3d5;
+
+  --pk-tangerine: #d85b20;
+  --pk-tangerine-dark: #a84214;
+  --pk-honey: #f7c948;
+  --pk-honey-dark: #d49e1a;
+  --pk-teal: #2d8a7b;
+  --pk-teal-dark: #1f6358;
+  --pk-teal-tint: #e6f4f1;
+  --pk-sky: #2c7fb8;
+  --pk-sky-dark: #1e5b85;
+
+  --pk-level-bg: #fef0c7;
+  --pk-level-ink: #7a5200;
+  --pk-error-bg: #fde8e4;
+  --pk-error-border: #e8a494;
+  --pk-error-ink: #8f2a1a;
+
+  --pk-font-display: 'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif;
+  --pk-font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pk-radius: 24px;
+}
+
+body {
+  font-family: var(--pk-font-body);
+  font-weight: 500;
+  color: var(--pk-ink);
+  background-color: var(--pk-cream);
+  background-image: radial-gradient(var(--pk-dot) 1.5px, transparent 2px);
+  background-size: 30px 30px;
+}
+
+.pk-title {
+  margin: 0;
+  font-family: var(--pk-font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--pk-ink);
+}
+
+.pk-icon {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+
+/* Anything that presses down like a toy block. --edge is the darker bottom, --h the height. */
+.pk-block {
+  --edge: var(--pk-sand);
+  --h: 64px;
+  box-sizing: border-box;
+  min-height: var(--h);
+  border: 2px solid var(--edge);
+  border-bottom-width: 5px;
+  cursor: pointer;
+}
+
+.pk-block:focus-visible,
+.pk-pill:focus-visible,
+.pk-brand:focus-visible {
+  outline: 4px solid var(--pk-ink);
+  outline-offset: 3px;
+}
+
+.pk-block:disabled,
+.pk-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The bottom edge stays still while the top moves down, so nothing around it jumps. */
+:root:not([data-calm='true']) .pk-block:active:not(:disabled) {
+  transform: translateY(3px);
+  min-height: calc(var(--h) - 3px);
+  margin-bottom: 3px;
+  border-bottom-width: 2px;
+}
+
+.pk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 26px;
+  border-radius: 999px;
+  font-family: var(--pk-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  color: var(--pk-white);
+  background: var(--pk-tangerine);
+  --edge: var(--pk-tangerine-dark);
+}
+
+.pk-btn--honey {
+  color: var(--pk-ink);
+  background: var(--pk-honey);
+  --edge: var(--pk-honey-dark);
+}
+
+.pk-btn--teal {
+  background: var(--pk-teal);
+  --edge: var(--pk-teal-dark);
+}
+
+.pk-btn--plain {
+  color: var(--pk-ink);
+  background: var(--pk-white);
+  --edge: var(--pk-sand);
+}
+
+/* Quiet outlined pill for header actions. */
+.pk-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 20px;
+  border: 2px solid var(--pk-sand);
+  border-radius: 999px;
+  font-family: var(--pk-font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  color: var(--pk-ink);
+  background: var(--pk-white);
+  cursor: pointer;
+}
+
+.pk-pill:hover {
+  border-color: var(--pk-ink-soft);
+}
+
+.pk-alert {
+  padding: 14px 20px;
+  border: 2px solid var(--pk-error-border);
+  border-radius: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--pk-error-ink);
+  background: var(--pk-error-bg);
+}
+
+.pk-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px;
+}
+
+.pk-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-radius: 12px;
+  font-family: var(--pk-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--pk-ink);
+}
+
+.pk-brand b {
+  font-weight: inherit;
+  color: var(--pk-tangerine);
+}
+
+.pk-brand svg {
+  width: 42px;
+  height: 42px;
+}
+
+.pk-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.pk-header__user {
+  font-weight: 700;
+  color: var(--pk-ink-soft);
+}
+
+@media (max-width: 480px) {
+  .pk-header {
+    padding: 12px 16px;
+  }
+  .pk-brand {
+    font-size: 1.25rem;
+  }
+  .pk-brand svg {
+    width: 34px;
+    height: 34px;
+  }
+}
