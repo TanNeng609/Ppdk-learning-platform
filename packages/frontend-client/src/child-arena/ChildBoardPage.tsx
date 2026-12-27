@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AssignedActivityDTO, SensoryPreference } from '@ppdk/database';
 import { HttpClient } from '../api-client/HttpClient';
+import { activityCache } from '../offline-queue/activityCache';
+import { currentChildId } from '../offline-queue/queueManager';
 import { BigButton } from '../components/BigButton';
 import { mediaUrl } from '../utils/mediaUrl';
 import { getSensoryPreference, setSensoryPreference } from '../utils/sensoryPref';
@@ -121,6 +123,7 @@ export const ChildBoardPage: React.FC = () => {
   const loadBoardData = useCallback(async () => {
     const requestId = ++requestIdRef.current;
     const token = localStorage.getItem('ppdk_token');
+    const childId = currentChildId();
     if (!token) {
       setIsDemoMode(true);
       setActivities(DEMO_FALLBACK_ACTIVITIES);
@@ -143,11 +146,31 @@ export const ChildBoardPage: React.FC = () => {
       '/children/me/activities',
     )
       .then((res) => {
-        if (requestId !== requestIdRef.current) return;
+        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token) return;
         setActivities(res.activities);
+        if (childId && currentChildId() === childId) {
+          void activityCache.save(childId, res.activities).catch(() => {
+            // The online board remains usable when device storage is unavailable.
+          });
+        }
       })
-      .catch((err: unknown) => {
-        if (requestId !== requestIdRef.current) return;
+      .catch(async (err: unknown) => {
+        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token) return;
+        if (childId && err instanceof TypeError) {
+          try {
+            const cached = await activityCache.read(childId);
+            if (requestId !== requestIdRef.current || currentChildId() !== childId ||
+                localStorage.getItem('ppdk_token') !== token) return;
+            if (cached) {
+              setActivities(cached);
+              setError(null);
+              return;
+            }
+          } catch {
+            // Show the normal error if storage is unavailable.
+          }
+        }
+        if (requestId !== requestIdRef.current || localStorage.getItem('ppdk_token') !== token) return;
         setActivities([]);
         setError(err instanceof Error ? err.message : 'Unable to load your activities.');
       })

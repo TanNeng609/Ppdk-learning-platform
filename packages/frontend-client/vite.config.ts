@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false, // Served from public/manifest.json
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,mp3,wav}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,mp3,wav,json}'],
       },
     }),
   ],

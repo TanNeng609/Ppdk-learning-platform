@@ -7,6 +7,7 @@ import { BigButton } from '../components/BigButton';
 import { HttpClient, HttpError } from '../api-client/HttpClient';
 import { OfflineSync } from '../api-client/OfflineSync';
 import { currentChildId, queueManager } from '../offline-queue/queueManager';
+import { activityCache } from '../offline-queue/activityCache';
 import { DEMO_FALLBACK_ACTIVITIES } from './ChildBoardPage';
 
 function generateAttemptId(): string {
@@ -58,17 +59,28 @@ export const ActivityPage: React.FC = () => {
       return;
     }
 
+    let cancelled = false;
+    const childId = currentChildId();
     setLoading(!stateActivity);
     HttpClient.get<{ activity: LearningActivityDTO }>(`/activities/${id}`)
       .then((res) => {
-        setActivity(res.activity);
+        if (!cancelled && localStorage.getItem('ppdk_token') === token) setActivity(res.activity);
       })
-      .catch(() => {
-        // Keep stateActivity if available; otherwise empty state renders
+      .catch(async (error: unknown) => {
+        if (stateActivity || !childId || !(error instanceof TypeError)) return;
+        try {
+          const cached = await activityCache.read(childId);
+          if (!cancelled && currentChildId() === childId && localStorage.getItem('ppdk_token') === token) {
+            setActivity(cached?.find((item) => item.activity.id === id)?.activity ?? null);
+          }
+        } catch {
+          // Empty state remains available if device storage cannot be read.
+        }
       })
       .finally(() => {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       });
+    return () => { cancelled = true; };
   }, [id, stateActivity]);
 
   if (loading) {
