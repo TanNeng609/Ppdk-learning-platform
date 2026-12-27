@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ChildBoardPage, getFriendlyActivityTypeName } from '../ChildBoardPage';
 import { rewardProgress } from '../RewardBar';
+import { setSensoryPreference } from '../../utils/sensoryPref';
 import { saveAuthSession, saveAvatar } from '../../pages/visual-login/authSession';
 import { HttpClient } from '../../api-client/HttpClient';
 
@@ -134,7 +135,7 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
     expect(rewardProgress(stars)).toMatchObject({ filled, message });
   });
 
-  it('greets the signed-in child with their picture, and Switch Kid signs them out', async () => {
+  it('greets the signed-in child with their picture, and Log Out signs them out', async () => {
     saveAuthSession('fake-child-jwt', { id: 'child-1', fullName: 'Adam', role: 'CHILD' });
     saveAvatar('child-1', 'avatars/cat.svg');
     vi.spyOn(HttpClient, 'get').mockRejectedValue(new Error('offline'));
@@ -152,11 +153,11 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
       '/assets/avatars/cat.svg',
     );
 
-    const switchKid = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent === 'Switch Kid',
+    const logOut = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Log Out',
     );
     await act(async () => {
-      switchKid?.click();
+      logOut?.click();
     });
     expect(localStorage.getItem('ppdk_token')).toBeNull();
     expect(localStorage.getItem('ppdk_user')).toBeNull();
@@ -259,6 +260,72 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
 
     const saved = JSON.parse(localStorage.getItem('ppdk_sensory_pref') ?? '{}');
     expect(saved).toEqual({ soundOn: true, reducedMotion: true });
+  });
+
+  it('keeps settings the child chose when the board opens again, until the next login', async () => {
+    localStorage.setItem('ppdk_token', 'fake-child-jwt');
+    let savedPref = { soundOn: true, reducedMotion: false };
+    vi.spyOn(HttpClient, 'get').mockImplementation((path: string) => {
+      if (path === '/auth/me') return Promise.resolve({ sensoryPref: savedPref });
+      if (path === '/children/me/rewards') return Promise.resolve({ totalStars: 0, badges: [] });
+      return Promise.resolve({ activities: [] });
+    });
+    const openBoard = (key: string) =>
+      act(async () => {
+        root.render(
+          <MemoryRouter key={key}>
+            <ChildBoardPage />
+          </MemoryRouter>,
+        );
+      });
+    const tap = (text: string) =>
+      act(async () => {
+        Array.from(container.querySelectorAll('button'))
+          .find((b) => b.textContent?.includes(text))
+          ?.click();
+      });
+
+    // A teacher's change shows on the next visit while the child has not chosen anything
+    await openBoard('first');
+    savedPref = { soundOn: false, reducedMotion: false };
+    await openBoard('second');
+    expect(container.textContent).toContain('Sound: Off');
+
+    await tap('Calm Mode');
+    await openBoard('third');
+    expect(container.textContent).toContain('Calm Mode: On');
+    expect(document.documentElement.dataset.calm).toBe('true');
+
+    // Logging in starts again from the saved setting
+    setSensoryPreference(savedPref);
+    await openBoard('after login');
+    expect(container.textContent).toContain('Calm Mode: Off');
+  });
+
+  it('shows Calm Mode as on when the tablet itself is set to reduce motion', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      localStorage.setItem('ppdk_token', 'fake-child-jwt');
+      vi.spyOn(HttpClient, 'get').mockImplementation((path: string) =>
+        path === '/auth/me'
+          ? Promise.resolve({ sensoryPref: { soundOn: true, reducedMotion: false } })
+          : Promise.reject(new Error('offline')),
+      );
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <ChildBoardPage />
+          </MemoryRouter>,
+        );
+      });
+      const calm = Array.from(container.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Calm Mode'),
+      );
+      expect(calm?.textContent).toContain('Calm Mode: On');
+      expect(calm?.disabled).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders error state and retries when Try Again is clicked', async () => {

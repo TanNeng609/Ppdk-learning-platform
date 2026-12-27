@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { currentChildId } from '../../../../offline-queue/queueManager';
-import { getSensoryPreference, setSensoryPreference } from '../../../../utils/sensoryPref';
+import { chooseSensoryPreference, getSensoryPreference } from '../../../../utils/sensoryPref';
 import { playPositiveChime, speakPrompt } from '../../../../utils/audio';
 import type { LiteracyAnswer } from '../literacy.types';
 import type { Pack } from './rounds';
@@ -25,7 +25,7 @@ export function WordGarden({ pack, onAnswer }: Props) {
       lesson: { pack, level: 1 },
       ...getSensoryPreference(),
       progressKey: childId ? 'ppdk-garden-v1:' + childId : undefined,
-      onSettings: setSensoryPreference,
+      onSettings: chooseSensoryPreference,
       audio: {
         speak(text: string) {
           if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined')

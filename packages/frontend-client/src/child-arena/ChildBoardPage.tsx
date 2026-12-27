@@ -8,7 +8,12 @@ import { gardenPack } from './activities/literacy-communication/word-garden/entr
 import { LeafIcon, SpeakerIcon, SpeakerOffIcon, StarIcon, SunMark } from '../components/icons';
 import { clearAuthSession, getStoredAvatar, getStoredUser } from '../pages/visual-login/authSession';
 import { mediaUrl } from '../utils/mediaUrl';
-import { getSensoryPreference, setSensoryPreference } from '../utils/sensoryPref';
+import {
+  chooseSensoryPreference,
+  getSensoryPreference,
+  refreshSensoryPreference,
+  systemPrefersCalm,
+} from '../utils/sensoryPref';
 import { RewardBar } from './RewardBar';
 import './board.css';
 
@@ -290,8 +295,8 @@ export const ChildBoardPage: React.FC = () => {
       .then((res) => {
         if (requestId !== requestIdRef.current) return;
         if (res?.sensoryPref) {
-          setSensoryPreference(res.sensoryPref);
-          setLocalSensoryPref(res.sensoryPref);
+          refreshSensoryPreference(res.sensoryPref);
+          setLocalSensoryPref(getSensoryPreference());
         }
       })
       .catch(() => {
@@ -305,26 +310,17 @@ export const ChildBoardPage: React.FC = () => {
     void loadBoardData();
   }, [loadBoardData, location.key]);
 
-  const toggleSound = () => {
-    setLocalSensoryPref((prev) => {
-      const next = { ...prev, soundOn: !prev.soundOn };
-      setSensoryPreference(next);
-      return next;
-    });
+  const choose = (change: Partial<SensoryPreference>) => {
+    chooseSensoryPreference({ ...sensoryPref, ...change });
+    setLocalSensoryPref(getSensoryPreference());
   };
-
-  const toggleReducedMotion = () => {
-    setLocalSensoryPref((prev) => {
-      const next = { ...prev, reducedMotion: !prev.reducedMotion };
-      setSensoryPreference(next);
-      return next;
-    });
-  };
+  const toggleSound = () => choose({ soundOn: !sensoryPref.soundOn });
+  const toggleReducedMotion = () => choose({ reducedMotion: !sensoryPref.reducedMotion });
 
   const child = getStoredUser();
   const avatarUrl = child ? getStoredAvatar(child.id) : null;
 
-  const switchKid = () => {
+  const logOut = () => {
     clearAuthSession();
     navigate('/login', { replace: true });
   };
@@ -335,8 +331,8 @@ export const ChildBoardPage: React.FC = () => {
         <div className="board__hello">
           {avatarUrl ? <img src={mediaUrl(avatarUrl)} alt="" width={84} height={84} /> : <SunMark />}
           <h1 className="pk-title">{child?.fullName ? `Hi, ${child.fullName}!` : 'Hi there!'}</h1>
-          <button type="button" className="pk-pill" onClick={switchKid}>
-            Switch Kid
+          <button type="button" className="pk-pill" onClick={logOut}>
+            Log Out
           </button>
         </div>
         <div className="board__settings">
@@ -353,6 +349,8 @@ export const ChildBoardPage: React.FC = () => {
             type="button"
             className="pk-pill pill--calm"
             onClick={toggleReducedMotion}
+            disabled={systemPrefersCalm()}
+            title={systemPrefersCalm() ? 'This tablet is set to reduce motion' : undefined}
             aria-pressed={sensoryPref.reducedMotion}
           >
             <LeafIcon />
