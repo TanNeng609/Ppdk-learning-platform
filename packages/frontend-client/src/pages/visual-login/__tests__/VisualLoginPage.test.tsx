@@ -117,11 +117,11 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
     expect(getSensoryPreference()).toEqual({ soundOn: false, reducedMotion: true });
 
     // Navigated to /child and teacher links are hidden from children
-    const navLinks = Array.from(container.querySelectorAll('header nav a')).map((a) =>
-      a.textContent?.trim(),
+    expect(container.querySelector('h1')?.textContent).toBe('Hi, Adam!');
+    expect(container.querySelector('header img')?.getAttribute('src')).toBe(
+      '/assets/avatars/cat.svg',
     );
-    expect(navLinks).toContain('Child Board');
-    expect(navLinks).not.toContain('Teacher Arena');
+    expect(container.textContent).not.toContain('Teacher');
   });
 
   it('shows friendly feedback on wrong child PIN (401) and lockout (423)', async () => {
@@ -193,6 +193,17 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
     const passwordInput = container.querySelector('#teacher-password') as HTMLInputElement;
     const form = container.querySelector('form') as HTMLFormElement;
 
+    // The eye button shows and hides the password
+    const eye = container.querySelector('button[aria-label="Show password"]') as HTMLButtonElement;
+    await act(async () => {
+      eye.click();
+    });
+    expect(passwordInput.type).toBe('text');
+    await act(async () => {
+      eye.click();
+    });
+    expect(passwordInput.type).toBe('password');
+
     const setNativeValue = (el: HTMLInputElement, value: string) => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
       setter?.call(el, value);
@@ -228,7 +239,7 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
 
     expect(localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(USER_STORAGE_KEY)).toBeNull();
-    expect(container.textContent).toContain('PPDK Learning Sign In');
+    expect(container.textContent).toContain('learning today?');
   });
 
   it('redirects a child trying to open /teacher back to /login and blocks unauthenticated /child', async () => {
@@ -243,7 +254,7 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
       );
     });
     await flushPromises();
-    expect(container.textContent).toContain('PPDK Learning Sign In');
+    expect(container.textContent).toContain('learning today?');
 
     // Logged-in child trying to open /teacher -> redirected to /login
     await act(async () => {
@@ -255,7 +266,7 @@ describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
       );
     });
     await flushPromises();
-    expect(container.textContent).toContain('PPDK Learning Sign In');
+    expect(container.textContent).toContain('learning today?');
     expect(container.querySelector('main')?.textContent).not.toContain('Teacher Arena');
   });
 });
