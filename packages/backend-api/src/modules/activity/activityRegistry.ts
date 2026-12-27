@@ -54,3 +54,30 @@ registerActivityPlugin({
     return { correct, accuracy: correct ? 100 : 0 };
   },
 });
+
+// Social & Living Skills plugin registration - Owner: SCR
+registerActivityPlugin({
+  type: 'SOCIAL',
+  displayName: 'Social and Living Skills',
+  validateContent(content: unknown): boolean {
+    if (!content || typeof content !== 'object') return false;
+    const c = content as Record<string, unknown>;
+    return (
+      typeof c.spokenInstruction === 'string' &&
+      c.spokenInstruction.trim().length > 0 &&
+      Array.isArray(c.options) &&
+      c.options.length > 0 &&
+      typeof c.correctOptionId === 'string' &&
+      c.correctOptionId.trim().length > 0
+    );
+  },
+  evaluate(content: unknown, answer: unknown): { correct: boolean; accuracy: number } {
+    if (!content || typeof content !== 'object' || !answer || typeof answer !== 'object') {
+      return { correct: false, accuracy: 0 };
+    }
+    const c = content as { correctOptionId?: string };
+    const a = answer as { selectedOptionId?: string };
+    const correct = Boolean(c.correctOptionId && a.selectedOptionId === c.correctOptionId);
+    return { correct, accuracy: correct ? 100 : 0 };
+  },
+});
