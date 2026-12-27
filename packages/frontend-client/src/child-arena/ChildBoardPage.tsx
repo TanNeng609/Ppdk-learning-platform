@@ -324,7 +324,7 @@ export const ChildBoardPage: React.FC = () => {
   const child = getStoredUser();
   const avatarUrl = child ? getStoredAvatar(child.id) : null;
 
-  const switchKid = () => {
+  const logOut = () => {
     clearAuthSession();
     navigate('/login', { replace: true });
   };
@@ -335,8 +335,8 @@ export const ChildBoardPage: React.FC = () => {
         <div className="board__hello">
           {avatarUrl ? <img src={mediaUrl(avatarUrl)} alt="" width={84} height={84} /> : <SunMark />}
           <h1 className="pk-title">{child?.fullName ? `Hi, ${child.fullName}!` : 'Hi there!'}</h1>
-          <button type="button" className="pk-pill" onClick={switchKid}>
-            Switch Kid
+          <button type="button" className="pk-pill" onClick={logOut}>
+            Log Out
           </button>
         </div>
         <div className="board__settings">

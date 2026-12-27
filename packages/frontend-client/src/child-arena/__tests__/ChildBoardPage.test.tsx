@@ -134,7 +134,7 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
     expect(rewardProgress(stars)).toMatchObject({ filled, message });
   });
 
-  it('greets the signed-in child with their picture, and Switch Kid signs them out', async () => {
+  it('greets the signed-in child with their picture, and Log Out signs them out', async () => {
     saveAuthSession('fake-child-jwt', { id: 'child-1', fullName: 'Adam', role: 'CHILD' });
     saveAvatar('child-1', 'avatars/cat.svg');
     vi.spyOn(HttpClient, 'get').mockRejectedValue(new Error('offline'));
@@ -152,11 +152,11 @@ describe('ChildBoardPage (Mocked API Unit Tests)', () => {
       '/assets/avatars/cat.svg',
     );
 
-    const switchKid = Array.from(container.querySelectorAll('button')).find(
-      (b) => b.textContent === 'Switch Kid',
+    const logOut = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Log Out',
     );
     await act(async () => {
-      switchKid?.click();
+      logOut?.click();
     });
     expect(localStorage.getItem('ppdk_token')).toBeNull();
     expect(localStorage.getItem('ppdk_user')).toBeNull();
