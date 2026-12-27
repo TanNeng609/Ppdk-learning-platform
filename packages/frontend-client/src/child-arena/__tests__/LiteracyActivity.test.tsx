@@ -8,6 +8,7 @@ import { evaluateLiteracyAnswer } from '../activities/literacy-communication/lit
 import { LiteracyActivityContent } from '../activities/literacy-communication/literacy.types';
 import { ActivityPage } from '../ActivityPage';
 import { HttpClient } from '../../api-client/HttpClient';
+import { OfflineSync } from '../../api-client/OfflineSync';
 import { queueManager } from '../../offline-queue/queueManager';
 
 describe('LiteracyActivity & ActivityPage', () => {
@@ -176,7 +177,9 @@ describe('LiteracyActivity & ActivityPage', () => {
   });
 
   it('ActivityPage posts attempt with duration and falls back to offline queue on failure', async () => {
-    localStorage.setItem('ppdk_token', 'fake-child-jwt');
+    vi.spyOn(OfflineSync, 'flush').mockResolvedValue();
+    localStorage.setItem('ppdk_user', JSON.stringify({ id: 'child-1', role: 'CHILD' }));
+    localStorage.setItem('ppdk_token', `header.${btoa(JSON.stringify({ sub: 'child-1', role: 'CHILD' }))}.signature`);
 
     vi.spyOn(HttpClient, 'get').mockResolvedValue({
       activity: {
@@ -197,7 +200,7 @@ describe('LiteracyActivity & ActivityPage', () => {
 
     const postSpy = vi
       .spyOn(HttpClient, 'post')
-      .mockRejectedValueOnce(new Error('501 Not Implemented'));
+      .mockRejectedValueOnce(new TypeError('Network unavailable'));
     const enqueueSpy = vi.spyOn(queueManager, 'enqueue').mockResolvedValue();
     vi.spyOn(queueManager, 'getAll').mockImplementation(async () => {
       const lastCall = postSpy.mock.calls[0]?.[1] as { id: string } | undefined;
