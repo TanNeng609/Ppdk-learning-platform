@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource/fredoka": "^6.0.0",
+    "@fontsource/nunito": "^6.0.1",
     "@ppdk/database": "*",
     "idb": "^8.0.1",
     "react": "^18.3.1",

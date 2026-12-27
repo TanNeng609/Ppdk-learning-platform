@@ -31,7 +31,17 @@ export function getSensoryPreference(): SensoryPreference {
   }
 }
 
+/** Lets the stylesheet switch off press effects. The system setting always counts too. */
+export function applyCalmMode(pref: SensoryPreference): void {
+  if (typeof document === 'undefined') return;
+  const systemCalm =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.dataset.calm = String(pref.reducedMotion || systemCalm);
+}
+
 export function setSensoryPreference(pref: SensoryPreference): void {
+  applyCalmMode(pref);
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(pref));
   }
