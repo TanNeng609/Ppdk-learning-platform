@@ -6,6 +6,10 @@ export type SavePlanResult =
   | { ok: true; plan: LearningPlanDTO }
   | { ok: false; reason: 'CHILD_NOT_FOUND' | 'UNKNOWN_ACTIVITY' };
 
+/**
+ * The rules behind the teacher's pages.
+ * Owner: Numaan Hussain Suhaff (NHS)
+ */
 export class ReportService {
   constructor(private readonly repo: ReportRepository = new ReportRepository()) {}
 

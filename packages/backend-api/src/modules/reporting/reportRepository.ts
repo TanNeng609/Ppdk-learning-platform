@@ -2,7 +2,10 @@ import { LearningPlanDTO, PrismaClient } from '@ppdk/database';
 
 const defaultPrisma = new PrismaClient();
 
-/** Prisma-only data access for the teacher's pages. */
+/**
+ * Prisma-only data access for the teacher's pages.
+ * Owner: Numaan Hussain Suhaff (NHS)
+ */
 export class ReportRepository {
   constructor(private readonly prisma: PrismaClient = defaultPrisma) {}
 

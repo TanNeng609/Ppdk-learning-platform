@@ -8,7 +8,7 @@ const defaultService = new ReportService();
 /**
  * HTTP-only controller for Module 4: Teacher Dashboard & Reporting.
  * requireAuth and requireRole('TEACHER') run first, so req.user is always a teacher here.
- * Owner: Numaan Hussain Suhaff (NHS), covered by Luqmaan Hyder Bhat (LHB)
+ * Owner: Numaan Hussain Suhaff (NHS)
  */
 export function createReportController(reportService: ReportService = defaultService) {
   return {
