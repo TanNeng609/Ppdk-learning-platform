@@ -4,8 +4,9 @@ import { AttemptSubmissionDTO, LearningActivityDTO, RewardResultDTO } from '@ppd
 import { ActivityCanvas } from '../components/ActivityCanvas';
 import { RewardModal } from '../components/RewardModal';
 import { BigButton } from '../components/BigButton';
-import { HttpClient } from '../api-client/HttpClient';
-import { queueManager } from '../offline-queue/queueManager';
+import { HttpClient, HttpError } from '../api-client/HttpClient';
+import { OfflineSync } from '../api-client/OfflineSync';
+import { currentChildId, queueManager } from '../offline-queue/queueManager';
 import { DEMO_FALLBACK_ACTIVITIES } from './ChildBoardPage';
 
 function generateAttemptId(): string {
@@ -114,6 +115,7 @@ export const ActivityPage: React.FC = () => {
       completedAt: new Date().toISOString(),
     };
 
+    const childId = currentChildId();
     try {
       // Integration hook for LHB's Module 3 (POST /api/attempts)
       const reward = await HttpClient.post<RewardResultDTO>('/attempts', payload);
@@ -121,16 +123,22 @@ export const ActivityPage: React.FC = () => {
         setRewardStars(reward.starsEarned);
       }
       setSaveStatus('Attempt saved');
-    } catch {
-      // Integration hook for TKJ's UC4 offline queue when offline or endpoint unavailable
-      await queueManager.enqueue({ ...payload, syncedFromOffline: true });
-      const queued = await queueManager.getAll();
-      const wasQueued = queued.some((item) => item.id === payload.id);
-      setSaveStatus(
-        wasQueued
+    } catch (error) {
+      if (!(error instanceof TypeError) && !(error instanceof HttpError && error.status >= 500)) {
+        setSaveStatus('Attempt not saved (request refused)');
+        return;
+      }
+      try {
+        if (!childId) throw new Error('Missing child identity');
+        await queueManager.enqueue({ ...payload, syncedFromOffline: true }, childId);
+        const queued = await queueManager.getAll(childId);
+        setSaveStatus(queued.some((item) => item.id === payload.id)
           ? 'Save pending: queued locally for sync'
-          : 'Attempt not saved (backend and offline queue unavailable)',
-      );
+          : 'Attempt not saved (backend and offline queue unavailable)');
+        void OfflineSync.flush();
+      } catch {
+        setSaveStatus('Attempt not saved (backend and offline queue unavailable)');
+      }
     }
   };
 
