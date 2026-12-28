@@ -30,6 +30,13 @@
 
 .class-list .pk-btn {
   --h: 52px;
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 1.05rem;
+}
+
+.class-list__actions {
+  display: flex;
+  gap: 12px;
   margin-top: auto;
-  font-size: 1.1rem;
 }

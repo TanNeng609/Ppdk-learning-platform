@@ -7,6 +7,8 @@ import { VisualLoginPage } from './pages/visual-login/VisualLoginPage';
 import { getStoredToken, getStoredUser } from './pages/visual-login/authSession';
 import { ChildBoardPage } from './child-arena/ChildBoardPage';
 import { ActivityPage } from './child-arena/ActivityPage';
+import { ChildProgressPage } from './teacher-arena/ChildProgressPage';
+import { ClassProgressPage } from './teacher-arena/ClassProgressPage';
 import { PlanEditorPage } from './teacher-arena/PlanEditorPage';
 import { TeacherDashboardPage } from './teacher-arena/TeacherDashboardPage';
 
@@ -68,6 +70,22 @@ export const AppRoutes: React.FC = () => {
           element={
             <RequireRoleRoute allowedRole="TEACHER">
               <TeacherDashboardPage />
+            </RequireRoleRoute>
+          }
+        />
+        <Route
+          path="/teacher/progress"
+          element={
+            <RequireRoleRoute allowedRole="TEACHER">
+              <ClassProgressPage />
+            </RequireRoleRoute>
+          }
+        />
+        <Route
+          path="/teacher/children/:id/progress"
+          element={
+            <RequireRoleRoute allowedRole="TEACHER">
+              <ChildProgressPage />
             </RequireRoleRoute>
           }
         />

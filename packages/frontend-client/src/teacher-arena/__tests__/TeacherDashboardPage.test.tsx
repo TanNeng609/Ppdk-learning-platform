@@ -47,8 +47,9 @@ describe('TeacherDashboardPage', () => {
 
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(container.querySelector('li')?.textContent).toContain('1 activity');
-    expect(container.querySelector('li a')?.getAttribute('href')).toBe(
+    expect(Array.from(container.querySelectorAll('li a'), (a) => a.getAttribute('href'))).toEqual([
+      '/teacher/children/child-1/progress',
       '/teacher/children/child-1/plan',
-    );
+    ]);
   });
 });
