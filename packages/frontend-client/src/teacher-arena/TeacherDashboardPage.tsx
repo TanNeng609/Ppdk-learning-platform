@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TeacherChildDTO } from '@ppdk/database';
 import { ChildAvatar } from './ChildAvatar';
+import { LiveNotice } from './LiveNotice';
 import { errorMessage, fetchChildren } from './teacherApi';
+import { useLiveUpdates } from './useLiveUpdates';
 import './teacher.css';
 import './class-list.css';
 
@@ -13,6 +15,7 @@ import './class-list.css';
 export const TeacherDashboardPage: React.FC = () => {
   const [children, setChildren] = useState<TeacherChildDTO[] | null>(null);
   const [error, setError] = useState('');
+  const live = useLiveUpdates();
 
   const load = useCallback(() => {
     setError('');
@@ -32,6 +35,7 @@ export const TeacherDashboardPage: React.FC = () => {
         </Link>
       </div>
       <p className="ta-lead">See how each child is doing, or change their learning plan.</p>
+      <LiveNotice {...live} />
 
       {error ? (
         <>

@@ -17,6 +17,10 @@ async function flushPromises() {
   });
 }
 
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
+}));
+
 describe('VisualLoginPage, CommonNavBar & Role Route Guards (UC1)', () => {
   let container: HTMLDivElement;
   let root: Root;
