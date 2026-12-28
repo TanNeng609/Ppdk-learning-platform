@@ -66,6 +66,39 @@ export interface TeacherChildDTO extends LearningPlanDTO {
   avatarIconUrl: string;
 }
 
+/** Totals for a group of attempts. averageAccuracy is null when there are no attempts yet. */
+export interface ProgressTotalsDTO {
+  attempts: number;
+  stars: number;
+  averageAccuracy: number | null; // 0 to 100
+  timeSec: number;
+}
+
+export interface ChildProgressDTO extends ProgressTotalsDTO {
+  userId: string;
+  fullName: string;
+  avatarIconUrl: string;
+  lastActiveAt: string | null;
+}
+
+export interface ChildAnalyticsDTO extends ChildProgressDTO {
+  skills: Array<ProgressTotalsDTO & { type: ActivityType }>;
+  recentAttempts: Array<{
+    id: string;
+    activityTitle: string;
+    accuracyScore: number;
+    durationSec: number;
+    starsEarned: number;
+    completedAt: string;
+  }>;
+  badges: Array<{
+    badgeId: string;
+    badgeTitle: string;
+    badgeGraphicUrl: string;
+    unlockedAt: string;
+  }>;
+}
+
 export interface AttemptSubmissionDTO {
   id: string; // Client-generated UUID for idempotency
   activityId: string;

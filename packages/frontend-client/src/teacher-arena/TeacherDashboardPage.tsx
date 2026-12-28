@@ -25,8 +25,13 @@ export const TeacherDashboardPage: React.FC = () => {
 
   return (
     <main className="ta-page">
-      <h1 className="pk-title">My class</h1>
-      <p className="ta-lead">Choose a child to set their activities, levels and settings.</p>
+      <div className="ta-heading">
+        <h1 className="pk-title">My class</h1>
+        <Link to="/teacher/progress" className="pk-pill">
+          Class progress
+        </Link>
+      </div>
+      <p className="ta-lead">See how each child is doing, or change their learning plan.</p>
 
       {error ? (
         <>
@@ -60,13 +65,22 @@ export const TeacherDashboardPage: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <Link
-                to={`/teacher/children/${child.userId}/plan`}
-                className="pk-block pk-btn pk-btn--teal"
-                aria-label={`Edit plan for ${child.fullName}`}
-              >
-                Edit plan
-              </Link>
+              <div className="class-list__actions">
+                <Link
+                  to={`/teacher/children/${child.userId}/progress`}
+                  className="pk-block pk-btn pk-btn--teal"
+                  aria-label={`Progress for ${child.fullName}`}
+                >
+                  Progress
+                </Link>
+                <Link
+                  to={`/teacher/children/${child.userId}/plan`}
+                  className="pk-block pk-btn pk-btn--plain"
+                  aria-label={`Edit plan for ${child.fullName}`}
+                >
+                  Edit plan
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

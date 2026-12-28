@@ -1,0 +1,82 @@
+.chart {
+  margin: 0;
+}
+
+.chart figcaption {
+  margin-bottom: 12px;
+  font-size: 1.3rem;
+}
+
+.chart ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart li {
+  display: grid;
+  grid-template-columns: minmax(110px, 200px) 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.chart__label {
+  font-weight: 700;
+}
+
+.chart__label small {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--pk-ink-soft);
+}
+
+/* The left border is the baseline all bars grow from. 64px is kept free for the value. */
+.chart__plot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  border-left: 1px solid var(--pk-sand);
+}
+
+.chart__bar {
+  flex: none;
+  width: calc((100% - 64px) * var(--share));
+  height: 20px;
+  border-radius: 0 4px 4px 0;
+  background: var(--pk-teal);
+  transition: width 0.4s ease-out;
+}
+
+:root[data-calm='true'] .chart__bar {
+  transition: none;
+}
+
+.chart__value {
+  font-weight: 700;
+}
+
+
+.chart__value:first-child,
+.chart__empty {
+  margin-left: 10px;
+}
+
+.chart__empty {
+  color: var(--pk-ink-soft);
+}
+
+/* On a phone the label sits above its bar, so the bars keep a readable length. */
+@media (max-width: 560px) {
+  .chart li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding-bottom: 14px;
+  }
+
+  .chart__plot {
+    height: 28px;
+  }
+}
