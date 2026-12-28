@@ -1,0 +1,112 @@
+/* Class progress and child progress pages. */
+.progress__card {
+  margin-bottom: 20px;
+}
+
+.progress__card h2 {
+  margin-bottom: 12px;
+  font-size: 1.3rem;
+}
+
+.progress__child {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0 24px;
+}
+
+.progress__child .ta-lead {
+  margin: 4px 0 0;
+}
+
+.progress__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+}
+
+.progress__tiles dt {
+  color: var(--pk-ink-soft);
+}
+
+.progress__tiles dd {
+  margin: 4px 0 0;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* A wide table scrolls inside its card, never the whole page. */
+.progress__scroll {
+  overflow-x: auto;
+}
+
+.progress__scroll:focus-visible {
+  outline: 4px solid var(--pk-ink);
+  outline-offset: 3px;
+}
+
+.progress__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.progress__table th,
+.progress__table td {
+  padding: 12px 16px 12px 0;
+}
+
+.progress__table thead th {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--pk-ink-soft);
+}
+
+.progress__table tbody tr {
+  border-top: 1px solid var(--pk-sand);
+}
+
+.progress__table .num {
+  text-align: right;
+  padding-right: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress__table a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--pk-teal-dark);
+}
+
+.progress__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress__badges li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.progress__badges img {
+  width: 56px;
+  height: 56px;
+}
+
+.progress__badges small {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--pk-ink-soft);
+}

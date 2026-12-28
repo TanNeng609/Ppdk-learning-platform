@@ -1,0 +1,150 @@
+import React, { useCallback } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { getFriendlyActivityTypeName } from '../child-arena/ChildBoardPage';
+import { ProgressChart } from '../components/ProgressChart';
+import { mediaUrl } from '../utils/mediaUrl';
+import { ChildAvatar } from './ChildAvatar';
+import { countOf, formatAccuracy, formatTime, formatWhen } from './format';
+import { fetchChildProgress } from './teacherApi';
+import { useLoad } from './useLoad';
+import './teacher.css';
+import './progress.css';
+
+/**
+ * UC6: one child's results by skill, latest activities and badges.
+ * Owner: Numaan Hussain Suhaff (NHS)
+ */
+export const ChildProgressPage: React.FC = () => {
+  const { id = '' } = useParams();
+  const load = useCallback(() => fetchChildProgress(id), [id]);
+  const { data: child, error, reload } = useLoad(load, 'load the progress');
+
+  return (
+    <main className="ta-page">
+      <div className="ta-heading">
+        <Link to="/teacher/progress" className="pk-pill">
+          ← Back to class progress
+        </Link>
+        {child && (
+          <Link to={`/teacher/children/${child.userId}/plan`} className="pk-pill">
+            Edit plan
+          </Link>
+        )}
+      </div>
+
+      {error && (
+        <p role="alert" className="pk-alert">
+          {error}{' '}
+          <button type="button" className="pk-pill" onClick={reload}>
+            Try again
+          </button>
+        </p>
+      )}
+      {!child && !error && <p role="status">Loading the progress...</p>}
+
+      {child && (
+        <>
+          <div className="progress__child">
+            <ChildAvatar avatarIconUrl={child.avatarIconUrl} />
+            <div>
+              <h1 className="pk-title">{child.fullName}&apos;s progress</h1>
+              <p className="ta-lead">Last activity: {formatWhen(child.lastActiveAt)}</p>
+            </div>
+          </div>
+
+          <dl className="progress__tiles">
+            {[
+              ['Stars', child.stars],
+              ['Times played', child.attempts],
+              ['Average accuracy', formatAccuracy(child.averageAccuracy)],
+              ['Learning time', formatTime(child.timeSec)],
+            ].map(([label, value]) => (
+              <div key={label} className="ta-card">
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <section className="ta-card progress__card">
+            <ProgressChart
+              title="Average accuracy by skill"
+              max={100}
+              unit="%"
+              bars={child.skills.map((skill) => ({
+                id: skill.type,
+                label: getFriendlyActivityTypeName(skill.type),
+                value: skill.averageAccuracy,
+                note: skill.attempts
+                  ? `Played ${countOf(skill.attempts, 'time', 'times')}, ${formatTime(skill.timeSec)}`
+                  : undefined,
+              }))}
+            />
+          </section>
+
+          <section className="ta-card progress__card">
+            <h2 className="pk-title">Latest activities</h2>
+            {child.recentAttempts.length === 0 ? (
+              <p>{child.fullName} has not finished an activity yet.</p>
+            ) : (
+              <div
+                className="progress__scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Latest activities"
+              >
+                <table className="progress__table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Activity</th>
+                      <th scope="col">Finished</th>
+                      <th scope="col" className="num">
+                        Accuracy
+                      </th>
+                      <th scope="col" className="num">
+                        Stars
+                      </th>
+                      <th scope="col" className="num">
+                        Time
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {child.recentAttempts.map((attempt) => (
+                      <tr key={attempt.id}>
+                        <th scope="row">{attempt.activityTitle}</th>
+                        <td>{formatWhen(attempt.completedAt)}</td>
+                        <td className="num">{attempt.accuracyScore}%</td>
+                        <td className="num">{attempt.starsEarned}</td>
+                        <td className="num">{formatTime(attempt.durationSec)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="ta-card progress__card">
+            <h2 className="pk-title">Badges</h2>
+            {child.badges.length === 0 ? (
+              <p>No badges yet.</p>
+            ) : (
+              <ul className="progress__badges">
+                {child.badges.map((badge) => (
+                  <li key={badge.badgeId}>
+                    <img src={mediaUrl(badge.badgeGraphicUrl)} alt="" />
+                    <span>
+                      {badge.badgeTitle}
+                      <small>{formatWhen(badge.unlockedAt)}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  );
+};
