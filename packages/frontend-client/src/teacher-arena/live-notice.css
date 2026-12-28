@@ -1,0 +1,44 @@
+.live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 44px;
+  margin-bottom: 20px;
+}
+
+.live__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--pk-ink-soft);
+}
+
+.live__status::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.live__status--live {
+  color: var(--pk-teal-dark);
+}
+
+.live__status--live::before {
+  background: currentColor;
+}
+
+.live__status--refused {
+  color: var(--pk-error-ink);
+}
+
+.live__latest {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: var(--pk-teal-tint);
+}

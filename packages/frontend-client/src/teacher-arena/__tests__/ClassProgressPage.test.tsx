@@ -6,6 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HttpClient } from '../../api-client/HttpClient';
 import { ClassProgressPage } from '../ClassProgressPage';
 
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: vi.fn(), off: vi.fn(), disconnect: vi.fn() }),
+}));
+
 describe('ClassProgressPage', () => {
   let container: HTMLDivElement;
   let root: Root;

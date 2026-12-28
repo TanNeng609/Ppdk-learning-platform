@@ -5,7 +5,9 @@ import { ProgressChart } from '../components/ProgressChart';
 import { mediaUrl } from '../utils/mediaUrl';
 import { ChildAvatar } from './ChildAvatar';
 import { countOf, formatAccuracy, formatTime, formatWhen } from './format';
+import { LiveNotice } from './LiveNotice';
 import { fetchChildProgress } from './teacherApi';
+import { useLiveUpdates } from './useLiveUpdates';
 import { useLoad } from './useLoad';
 import './teacher.css';
 import './progress.css';
@@ -18,6 +20,7 @@ export const ChildProgressPage: React.FC = () => {
   const { id = '' } = useParams();
   const load = useCallback(() => fetchChildProgress(id), [id]);
   const { data: child, error, reload } = useLoad(load, 'load the progress');
+  const live = useLiveUpdates({ reload, childId: id });
 
   return (
     <main className="ta-page">
@@ -51,6 +54,8 @@ export const ChildProgressPage: React.FC = () => {
               <p className="ta-lead">Last activity: {formatWhen(child.lastActiveAt)}</p>
             </div>
           </div>
+
+          <LiveNotice {...live} />
 
           <dl className="progress__tiles">
             {[
