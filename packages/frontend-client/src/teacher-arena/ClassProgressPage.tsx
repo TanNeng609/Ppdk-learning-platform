@@ -2,7 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ProgressChart } from '../components/ProgressChart';
 import { formatAccuracy, formatTime, formatWhen } from './format';
+import { LiveNotice } from './LiveNotice';
 import { fetchClassProgress } from './teacherApi';
+import { useLiveUpdates } from './useLiveUpdates';
 import { useLoad } from './useLoad';
 import './teacher.css';
 import './progress.css';
@@ -13,6 +15,7 @@ import './progress.css';
  */
 export const ClassProgressPage: React.FC = () => {
   const { data: children, error, reload } = useLoad(fetchClassProgress, 'load class progress');
+  const live = useLiveUpdates({ reload });
 
   return (
     <main className="ta-page">
@@ -22,6 +25,7 @@ export const ClassProgressPage: React.FC = () => {
       <h1 className="pk-title" style={{ margin: '18px 0' }}>
         Class progress
       </h1>
+      <LiveNotice {...live} />
 
       {error && (
         <p role="alert" className="pk-alert">
