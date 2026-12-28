@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+export const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
 
 /** A response error from the API, preserving its status for callers that need to retry. */
 export class HttpError extends Error {
