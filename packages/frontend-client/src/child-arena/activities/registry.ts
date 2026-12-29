@@ -1,5 +1,6 @@
 import React from 'react';
 import { literacyPlugin } from './literacy-communication';
+import { numeracyPlugin } from './numeracy-cognitive';
 import { socialPlugin } from './social-living-skills';
 
 /**
@@ -45,3 +46,5 @@ export function listRegisteredPlugins(): ActivityPlugin[] {
 registerFrontendActivityPlugin(literacyPlugin);
 // Register Social & Living Skills plugin (SCR)
 registerFrontendActivityPlugin(socialPlugin);
+// Register Numeracy & Cognitive plugin (LHB)
+registerFrontendActivityPlugin(numeracyPlugin);

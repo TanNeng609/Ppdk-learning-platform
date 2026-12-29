@@ -81,3 +81,34 @@ registerActivityPlugin({
     return { correct, accuracy: correct ? 100 : 0 };
   },
 });
+
+// Numeracy & Cognitive plugin registration - Owner: LHB
+registerActivityPlugin({
+  type: 'NUMERACY',
+  displayName: 'Numeracy and Cognitive',
+  validateContent(content: unknown): boolean {
+    if (!content || typeof content !== 'object') return false;
+    const c = content as Record<string, unknown>;
+    return (
+      typeof c.spokenInstruction === 'string' &&
+      c.spokenInstruction.trim().length > 0 &&
+      typeof c.objectIcon === 'string' &&
+      c.objectIcon.length > 0 &&
+      Number.isInteger(c.count) &&
+      (c.count as number) >= 1 &&
+      (c.count as number) <= 10 &&
+      Array.isArray(c.choices) &&
+      c.choices.every(Number.isInteger) &&
+      c.choices.includes(c.count)
+    );
+  },
+  evaluate(content: unknown, answer: unknown): { correct: boolean; accuracy: number } {
+    if (!content || typeof content !== 'object' || !answer || typeof answer !== 'object') {
+      return { correct: false, accuracy: 0 };
+    }
+    const c = content as { count?: number };
+    const a = answer as { selectedCount?: number };
+    const correct = c.count !== undefined && a.selectedCount === c.count;
+    return { correct, accuracy: correct ? 100 : 0 };
+  },
+});
