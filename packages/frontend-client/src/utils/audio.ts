@@ -48,14 +48,15 @@ export function resetSharedAudioContext(): void {
 
 /**
  * Speaks a prompt using the browser Web Speech API when `soundOn` is true.
+ * It replaces anything being said, unless `queue` is true: then it waits its turn.
  */
-export function speakPrompt(text: string, soundOn = true): void {
+export function speakPrompt(text: string, soundOn = true, queue = false): void {
   if (!soundOn || !text || typeof window === 'undefined') return;
   const synthesis = window.speechSynthesis;
   if (!synthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
 
   try {
-    synthesis.cancel();
+    if (!queue) synthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = 0.9;
     synthesis.speak(utterance);
