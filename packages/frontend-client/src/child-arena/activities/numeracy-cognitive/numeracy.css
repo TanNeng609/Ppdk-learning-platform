@@ -1,0 +1,93 @@
+.count {
+  text-align: center;
+}
+
+.count__question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.count__question h2 {
+  font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+}
+
+/* At most five in a row, so ten objects make two rows of five. */
+.count__objects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 1%;
+  max-width: 760px;
+  margin: 28px auto;
+}
+
+.count__objects img {
+  width: 19%;
+  min-width: 84px;
+  height: auto;
+}
+
+.count__choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.count .count__number {
+  --h: 112px;
+  position: relative;
+  min-width: 112px;
+  padding: 0 20px;
+  border-radius: var(--pk-radius);
+  font-family: var(--pk-font-display);
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--pk-ink);
+  background: var(--pk-honey);
+  --edge: var(--pk-honey-dark);
+}
+
+.count .count__number span {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-size: 1.6rem;
+}
+
+.count .count__number.is-right {
+  color: var(--pk-white);
+  background: var(--pk-teal);
+  --edge: var(--pk-teal-dark);
+}
+
+.count .count__number.is-wrong {
+  background: var(--pk-white);
+  --edge: var(--pk-sand);
+}
+
+/* The space is always there, so nothing jumps when the words appear. */
+.count .count__feedback {
+  min-height: 1.2em;
+  margin-top: 24px;
+  font-size: 1.7rem;
+}
+
+/* Three numbers stay in one row on a phone. */
+@media (max-width: 480px) {
+  .count__choices {
+    gap: 12px;
+  }
+  .count .count__number {
+    --h: 88px;
+    flex: 1;
+    min-width: 64px;
+    max-width: 112px;
+    padding: 0 10px;
+    font-size: 2.6rem;
+  }
+}
