@@ -26,3 +26,13 @@ docker stop ppdk-e2e-postgres
 ```
 
 If a test is interrupted before cleanup, uniquely named `e2e-...` fixtures may remain in that test database. The tests do not reset or delete existing tables.
+
+## Performance tests
+
+These measure the time from tap to feedback and the response time of `POST /api/attempts`. They need Google Chrome, the `ppdk-postgres` container, and the `.env` file from the main setup. No other steps are needed: the script makes its own temporary database and website, and removes them afterwards. It takes about a minute.
+
+```powershell
+npm run test:performance
+```
+
+Close other programs first, because they affect the times. The recorded results are in [performance.md](../docs/quality-evidence/performance.md).
