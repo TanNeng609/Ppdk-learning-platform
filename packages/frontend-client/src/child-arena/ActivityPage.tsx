@@ -33,6 +33,7 @@ export const ActivityPage: React.FC = () => {
   const [activity, setActivity] = useState<LearningActivityDTO | null>(stateActivity);
   const [loading, setLoading] = useState<boolean>(!stateActivity);
   const [rewardStars, setRewardStars] = useState<number | null>(null);
+  const [newBadges, setNewBadges] = useState<RewardResultDTO['newlyUnlockedBadges']>([]);
   const [lastAccuracy, setLastAccuracy] = useState<number | null>(null);
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
   const submittedRef = useRef<boolean>(false);
@@ -40,6 +41,7 @@ export const ActivityPage: React.FC = () => {
   useEffect(() => {
     submittedRef.current = false;
     setRewardStars(null);
+    setNewBadges([]);
     setLastAccuracy(null);
     setSaveStatus(null);
   }, [id]);
@@ -143,6 +145,7 @@ export const ActivityPage: React.FC = () => {
       if (typeof reward.starsEarned === 'number') {
         setRewardStars(reward.starsEarned);
       }
+      setNewBadges(reward.newlyUnlockedBadges ?? []);
       setSaveStatus('Attempt saved');
     } catch (error) {
       if (!(error instanceof TypeError) && !(error instanceof HttpError && error.status >= 500)) {
@@ -197,6 +200,7 @@ export const ActivityPage: React.FC = () => {
       <RewardModal
         open={rewardStars !== null}
         starsEarned={rewardStars ?? 1}
+        newBadges={newBadges}
         onClose={() => {
           setRewardStars(null);
           navigate('/child');
