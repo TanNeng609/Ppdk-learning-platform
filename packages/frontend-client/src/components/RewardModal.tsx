@@ -1,50 +1,100 @@
-import React from 'react';
-import { BigButton } from './BigButton';
+import React, { useEffect, useRef } from 'react';
+import { RewardResultDTO } from '@ppdk/database';
+import { playPositiveChime, speakPrompt } from '../utils/audio';
+import { mediaUrl } from '../utils/mediaUrl';
+import { getSensoryPreference } from '../utils/sensoryPref';
+import './reward-modal.css';
+
+type NewBadges = RewardResultDTO['newlyUnlockedBadges'];
 
 interface RewardModalProps {
   open: boolean;
   starsEarned: number;
+  /** Arrives after the server replies, so the stars never wait for it. */
+  newBadges?: NewBadges;
   onClose: () => void;
 }
 
+const NO_BADGES: NewBadges = [];
+
 /**
- * Reward modal stub (star animation, praise audio, badge reveal).
+ * Reward screen after an activity: stars, praise and any new badge.
+ * Follows the child's sound and Calm Mode settings.
  * Owner: Luqmaan Hyder Bhat (LHB)
  */
-export const RewardModal: React.FC<RewardModalProps> = ({ open, starsEarned, onClose }) => {
-  if (!open) return null;
+export const RewardModal: React.FC<RewardModalProps> = ({ open, ...reward }) =>
+  open ? <RewardDialog {...reward} /> : null;
+
+const RewardDialog: React.FC<Omit<RewardModalProps, 'open'>> = ({
+  starsEarned,
+  newBadges = NO_BADGES,
+  onClose,
+}) => {
+  const { soundOn, reducedMotion } = getSensoryPreference();
+  const button = useRef<HTMLButtonElement>(null);
+  const stars = Math.max(1, starsEarned);
+  const message = `You earned ${stars} ${stars === 1 ? 'star' : 'stars'}!`;
+
+  // Praise once, when the screen opens. A later star count from the server must not repeat it.
+  const praise = useRef(`Great job! ${message}`);
+  useEffect(() => {
+    button.current?.focus();
+    playPositiveChime(soundOn);
+    speakPrompt(praise.current, soundOn);
+  }, [soundOn]);
+
+  useEffect(() => {
+    if (newBadges.length === 0) return;
+    playPositiveChime(soundOn);
+    const titles = newBadges.map((badge) => badge.badgeTitle).join(', and ');
+    speakPrompt(`You got a new badge! ${titles}!`, soundOn, true);
+  }, [newBadges, soundOn]);
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') onClose();
+    // Continue is the only control, so keep the focus on it.
+    if (event.key === 'Tab') event.preventDefault();
+  };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.6)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 50,
-      }}
-    >
+    <div className="reward" onKeyDown={handleKeyDown}>
       <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '24px',
-          padding: '32px',
-          textAlign: 'center',
-          maxWidth: '400px',
-          width: '90%',
-        }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reward-title"
+        aria-describedby="reward-message"
+        className={`reward__card${reducedMotion ? '' : ' reward__card--moving'}`}
       >
-        <div style={{ fontSize: '3rem', marginBottom: '12px' }}>
-          {'★'.repeat(Math.max(1, starsEarned))}
+        <div className="reward__stars">
+          {Array.from({ length: stars }, (_, index) => (
+            <img
+              key={index}
+              src={mediaUrl('flashcards-svg/star.svg')}
+              alt=""
+              style={{ animationDelay: `${index * 150}ms` }}
+            />
+          ))}
         </div>
-        <h2 style={{ margin: '0 0 16px', color: '#0f172a' }}>Great Job!</h2>
-        <BigButton variant="success" onClick={onClose}>
+        <h2 id="reward-title" className="pk-title">
+          Great Job!
+        </h2>
+        <p id="reward-message">{message}</p>
+
+        <div role="status">
+          {newBadges.map((badge) => (
+            <div key={badge.badgeId} className="reward__badge">
+              <img src={mediaUrl(badge.badgeGraphicUrl)} alt="" />
+              <p>
+                New badge!
+                <strong className="pk-title">{badge.badgeTitle}</strong>
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <button ref={button} type="button" className="pk-block pk-btn" onClick={onClose}>
           Continue
-        </BigButton>
+        </button>
       </div>
     </div>
   );
