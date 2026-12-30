@@ -252,6 +252,48 @@ describe('LiteracyActivity & ActivityPage', () => {
     expect(container.textContent).toContain('Save pending: queued locally');
   });
 
+  it('ActivityPage shows the stars at once, then the new badge when the server replies', async () => {
+    localStorage.setItem('ppdk_token', 'child-token');
+    vi.spyOn(HttpClient, 'get').mockResolvedValue({
+      activity: {
+        id: 'act-1',
+        type: 'LITERACY',
+        title: 'Cat',
+        content: { ...multiQuestionContent, questions: undefined },
+      },
+    });
+    let reply: (reward: unknown) => void = () => {};
+    vi.spyOn(HttpClient, 'post').mockReturnValue(new Promise((resolve) => (reply = resolve)));
+
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={['/child/activity/act-1']}>
+          <Routes>
+            <Route path="/child/activity/:id" element={<ActivityPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+    await act(async () => {
+      Array.from(container.querySelectorAll('button'))
+        .find((b) => b.textContent?.includes('Cat'))!
+        .click();
+      vi.advanceTimersByTime(400);
+    });
+    expect(container.textContent).toContain('You earned 3 stars!');
+    expect(container.textContent).not.toContain('New badge!');
+
+    await act(async () =>
+      reply({
+        attemptId: 'a',
+        starsEarned: 3,
+        totalStars: 3,
+        newlyUnlockedBadges: [{ badgeId: 'b', badgeTitle: 'First Star Explorer', badgeGraphicUrl: 'b.svg' }],
+      }),
+    );
+    expect(container.textContent).toContain('New badge!First Star Explorer');
+  });
+
   it('ActivityPage does not submit attempts in Demo Preview Mode and returns to /child on Continue', async () => {
     const postSpy = vi.spyOn(HttpClient, 'post');
 
