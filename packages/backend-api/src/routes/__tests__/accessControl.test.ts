@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import bcrypt from 'bcryptjs';
 import type { Express } from 'express';
 import jwt from 'jsonwebtoken';
@@ -238,6 +238,17 @@ describe('Access control', () => {
       expect(answers).toEqual([401, 401, 401, 401, 423]);
       expect((await login(childA, '1-2-3')).status).toBe(423);
       expect((await login(childB, '1-2-3')).status).toBe(200);
+    });
+
+    it('checks only 5 PINs when 40 arrive at the same moment', async (ctx) => {
+      if (!dbAvailable) return ctx.skip();
+      const compare = vi.spyOn(bcrypt, 'compare');
+      const replies = await Promise.all(Array.from({ length: 40 }, () => login(childB, '3-3-3')));
+      expect(compare).toHaveBeenCalledTimes(5);
+      expect(replies.filter((res) => res.status === 423).length).toBeGreaterThanOrEqual(36);
+      expect(replies.every((res) => res.status === 401 || res.status === 423)).toBe(true);
+      expect((await login(childB, '1-2-3')).status).toBe(423);
+      compare.mockRestore();
     });
   });
 });

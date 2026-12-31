@@ -55,6 +55,40 @@ export class AuthRepository {
     });
   }
 
+  /**
+   * Uses up one PIN try and returns false if none are left. The database checks and counts in
+   * one step, so tries that arrive at the same moment are still counted one by one.
+   */
+  async claimPinTry(userId: string, maxTries: number, now: Date): Promise<boolean> {
+    // A lock that has ended starts the count again.
+    await this.prisma.childProfile.updateMany({
+      where: { userId, lockedUntil: { lte: now } },
+      data: { failedPinCount: 0, lockedUntil: null },
+    });
+    const { count } = await this.prisma.childProfile.updateMany({
+      where: { userId, lockedUntil: null, failedPinCount: { lt: maxTries } },
+      data: { failedPinCount: { increment: 1 } },
+    });
+    return count === 1;
+  }
+
+  /** Locks the child if every try is used up. Returns when the lock ends, or null if not locked. */
+  async lockIfNoTriesLeft(
+    userId: string,
+    maxTries: number,
+    lockedUntil: Date,
+  ): Promise<Date | null> {
+    await this.prisma.childProfile.updateMany({
+      where: { userId, lockedUntil: null, failedPinCount: { gte: maxTries } },
+      data: { lockedUntil },
+    });
+    const child = await this.prisma.childProfile.findUnique({
+      where: { userId },
+      select: { lockedUntil: true },
+    });
+    return child?.lockedUntil ?? null;
+  }
+
   async updateChildPinLockState(userId: string, failedPinCount: number, lockedUntil: Date | null) {
     return this.prisma.childProfile.update({
       where: { userId },
