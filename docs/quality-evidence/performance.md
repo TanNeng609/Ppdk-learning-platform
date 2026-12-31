@@ -99,5 +99,6 @@ In all three runs, 95% of taps showed feedback within 73 ms and 95% of attempts 
 
 - **A few taps were slower than 100 ms.** The slowest in each run took between 134 and 163 ms. The target allows for 5% of taps.
 - **A slowed-down laptop is not a real tablet.** The CPU slowdown only imitates a weaker device.
+- **The results depend on how busy the computer is.** On 31 December 2026, with about 1.3 GB of memory free, two more runs on the same laptop met the saving target (116 and 111 ms) but missed the tap target (115 and 117 ms). The code version measured above was equally slow at that time (173 ms), so later code changes were not the cause.
 - **The response times leave out network delay,** because the browser, server and database were on the same computer. Real times will be longer by the delay of the network used. This does not affect tap feedback, which needs no network.
 - **Only short histories were tested.** Each child had at most 200 attempts. Years of data were not measured, and an index on the child's attempts would be the first improvement to consider.
