@@ -1,4 +1,10 @@
 /* Class progress and child progress pages. */
+.progress__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 .progress__card {
   margin-bottom: 20px;
 }
