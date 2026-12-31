@@ -26,6 +26,19 @@ export const fetchClassProgress = () =>
 export const fetchChildProgress = (childId: string) =>
   HttpClient.get<ChildAnalyticsDTO>(`/teacher/analytics/children/${encodeURIComponent(childId)}`);
 
+/** Saves the child's PDF report. A normal link would not send the login token. */
+export async function downloadChildReport(childId: string, childName: string): Promise<void> {
+  const report = await HttpClient.getBlob(
+    `/teacher/reports/children/${encodeURIComponent(childId)}.pdf`,
+  );
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(report);
+  link.download = `${childName.replace(/[\\/:*?"<>|]/g, '')} progress report.pdf`;
+  link.click();
+  // Some browsers read the file after click() returns.
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
 /** A sentence the teacher can act on. */
 export function errorMessage(error: unknown, action: string): string {
   if (error instanceof HttpError && error.status === 401) {

@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getFriendlyActivityTypeName } from '../child-arena/ChildBoardPage';
 import { ProgressChart } from '../components/ProgressChart';
@@ -6,14 +6,14 @@ import { mediaUrl } from '../utils/mediaUrl';
 import { ChildAvatar } from './ChildAvatar';
 import { countOf, formatAccuracy, formatTime, formatWhen } from './format';
 import { LiveNotice } from './LiveNotice';
-import { fetchChildProgress } from './teacherApi';
+import { downloadChildReport, errorMessage, fetchChildProgress } from './teacherApi';
 import { useLiveUpdates } from './useLiveUpdates';
 import { useLoad } from './useLoad';
 import './teacher.css';
 import './progress.css';
 
 /**
- * UC6: one child's results by skill, latest activities and badges.
+ * UC6: one child's results by skill, latest activities and badges. UC7: the same as a PDF.
  * Owner: Numaan Hussain Suhaff (NHS)
  */
 export const ChildProgressPage: React.FC = () => {
@@ -21,6 +21,20 @@ export const ChildProgressPage: React.FC = () => {
   const load = useCallback(() => fetchChildProgress(id), [id]);
   const { data: child, error, reload } = useLoad(load, 'load the progress');
   const live = useLiveUpdates({ reload, childId: id });
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  const downloadReport = async (childName: string) => {
+    setSaving(true);
+    setSaveError('');
+    try {
+      await downloadChildReport(id, childName);
+    } catch (err) {
+      setSaveError(errorMessage(err, 'download the report'));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <main className="ta-page">
@@ -29,11 +43,27 @@ export const ChildProgressPage: React.FC = () => {
           ← Back to class progress
         </Link>
         {child && (
-          <Link to={`/teacher/children/${child.userId}/plan`} className="pk-pill">
-            Edit plan
-          </Link>
+          <div className="progress__actions">
+            <button
+              type="button"
+              className="pk-pill"
+              disabled={saving}
+              onClick={() => void downloadReport(child.fullName)}
+            >
+              {saving ? 'Making the report...' : 'Download report (PDF)'}
+            </button>
+            <Link to={`/teacher/children/${child.userId}/plan`} className="pk-pill">
+              Edit plan
+            </Link>
+          </div>
         )}
       </div>
+
+      {saveError && (
+        <p role="alert" className="pk-alert">
+          {saveError}
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="pk-alert">

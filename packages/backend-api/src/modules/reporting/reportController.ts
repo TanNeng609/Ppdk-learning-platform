@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { LearningPlanDTO } from '@ppdk/database';
 import { AuthenticatedRequest } from '../../shared/middleware/requireAuth';
 import { AnalyticsService } from './analyticsService';
+import { createChildReportPdf } from './childReportPdf';
 import { ReportService } from './reportService';
 
 const defaultService = new ReportService();
@@ -45,8 +46,21 @@ export function createReportController(
       }
       res.json(child);
     },
-    async exportChildPdf(_req: Request, res: Response): Promise<void> {
-      res.status(501).json({ message: 'GET /api/teacher/reports/children/:id.pdf - to be implemented by NHS' });
+    async exportChildPdf(req: AuthenticatedRequest, res: Response): Promise<void> {
+      const teacher = req.user!;
+      const child = await analyticsService.getChild(teacher.sub, String(req.params.id));
+      if (!child) {
+        res.status(404).json({ error: 'NotFound', message: 'Child not found' });
+        return;
+      }
+      const pdf = await createChildReportPdf(child, teacher.fullName);
+      res
+        .set({
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'attachment; filename="progress-report.pdf"',
+          'Cache-Control': 'no-store',
+        })
+        .send(pdf);
     },
   };
 }
