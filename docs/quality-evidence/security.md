@@ -9,7 +9,7 @@
 | Protected routes that refuse a missing, forged, unsigned or expired login | All (401) |
 | Routes for one role that refuse the other role | All (403) |
 | Routes about one child that refuse another teacher | All (404) |
-| Wrong PINs in a row before a child's login is locked | 5 |
+| Wrong PINs checked before a child's login is locked, even if sent together | 5 |
 
 ## 2. Architecture Decision (from Assignment 1)
 
@@ -35,7 +35,7 @@ Authentication and authorisation component → role-based access control for chi
 - **Each protected route names its allowed role.** `requireRole` refuses anyone else before the controller runs.
 - **The server decides whose data is used.** The child or teacher ID comes from the token, not from the request, and a teacher's queries include their own ID.
 - **Another teacher's child gives 404,** the same answer as a child who does not exist, so nothing is revealed.
-- **Five wrong PINs in a row lock that child's login for 5 minutes.** A wrong email and a wrong password give the same message.
+- **Five wrong PINs in a row lock that child's login for 5 minutes.** Each try is counted in one database step before the PIN is checked, so tries sent at the same moment cannot get past the limit. A wrong email and a wrong password give the same message.
 - **The browser also sends users without the right role back to the login page.** This is for convenience. The server's checks are the real protection.
 
 ## 5. Evaluation Methodology
@@ -54,15 +54,15 @@ The test sends real HTTP requests through the complete API and a PostgreSQL test
 4. **Right role:** call each route with the right role, and check that no reply contains a password or PIN hash.
 5. **Another class:** use teacher A's token on teacher B's child, and as a child open and submit an activity that was not assigned.
 6. **PIN lockout:** send 5 wrong PINs one after another, then the right PIN, then log in as a different child.
+7. **Simultaneous guesses:** send 40 wrong PINs for one child at the same moment and count how many the server really checks.
 
-Two checks were made separately, by hand:
+One check was made separately, outside the test:
 
-7. **Browser:** open the 4 teacher pages in Microsoft Edge as a visitor and as a child.
-8. **Simultaneous guesses:** send 40 wrong PINs for one child at the same moment.
+8. **Browser:** open the 4 teacher pages in Microsoft Edge as a visitor and as a child.
 
 ## 6. Actual Measured Results
 
-Measured on 30 December 2026. All 74 automated checks passed.
+Measured on 30 December 2026. All 75 automated checks passed.
 
 | Check | Expected | Result |
 | --- | --- | --- |
@@ -75,8 +75,17 @@ Measured on 30 December 2026. All 74 automated checks passed.
 | Five wrong PINs, one after another | Locked on the 5th | **401, 401, 401, 401, 423** |
 | Right PIN while locked | 423 | **423** |
 | Another child during the lock | 200 | **200** |
+| 40 wrong PINs at the same moment | Only 5 checked, then locked | **5 checked, then locked** |
 | Teacher pages opened as a visitor and as a child | Sent to login | **8 of 8** |
-| 40 wrong PINs at the same moment | Locked after 5 | **Not met: all 40 were checked** |
+
+### A weakness found and fixed
+
+The first run of check 7 failed. The server read the count of wrong PINs, checked the PIN and only then saved the new count, so 40 requests at once all read the same old count. A picture PIN has only 64 combinations, so the lockout has to hold.
+
+| 40 wrong PINs at the same moment | PINs checked | Child locked |
+| --- | --- | --- |
+| Before the fix | 40 | No |
+| After the fix (8 runs, same result each time) | **5** | **Yes** |
 
 ## 7. Evidence and Screenshots
 
@@ -87,9 +96,9 @@ Measured on 30 December 2026. All 74 automated checks passed.
 
 ## 8. Conclusion and Limitations
 
-Every protected route refused bad logins and the wrong role, and teachers could not reach another class. The lockout works for normal use, but not against guesses sent at the same moment.
+Every protected route refused bad logins and the wrong role, and teachers could not reach another class. The PIN lockout held both for guesses one after another and for guesses sent at the same moment.
 
-- **The PIN lockout can be bypassed by simultaneous guesses.** Each request reads the count of wrong PINs before the others have saved theirs. A picture PIN has only 64 combinations, so this matters. The fix is to count each wrong PIN in a single database step before answering.
+- **Anyone can lock a child out for 5 minutes** by entering 5 wrong PINs. This is the cost of limiting guesses.
 - **Teacher login has no limit on wrong passwords.**
 - **The login page lists children's names and pictures without a login,** because children who cannot read choose their own picture. A real deployment should limit this list to the centre's network or devices.
 - **Logging out removes the token from the browser only.** A copied token would keep working until its 8 hours end.

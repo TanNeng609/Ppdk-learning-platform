@@ -15,6 +15,8 @@ describe('AuthService (unit)', () => {
     findTeacherByEmail: vi.fn(),
     findChildAvatars: vi.fn(),
     findChildByUserId: vi.fn(),
+    claimPinTry: vi.fn(),
+    lockIfNoTriesLeft: vi.fn(),
     updateChildPinLockState: vi.fn(),
     findUserById: vi.fn(),
   } as unknown as AuthRepository;
@@ -94,6 +96,7 @@ describe('AuthService (unit)', () => {
       sensoryPref: { soundOn: false, reducedMotion: true },
       user: { id: 'child-1', fullName: 'Adam', role: 'CHILD' },
     });
+    (mockRepo.claimPinTry as ReturnType<typeof vi.fn>).mockResolvedValue(true);
 
     const result = await createService().loginChild('child-1', '1-2-3');
 
@@ -123,6 +126,23 @@ describe('AuthService (unit)', () => {
     (mockRepo.findChildByUserId as ReturnType<typeof vi.fn>).mockImplementation(async () => ({
       ...childRecord,
     }));
+    (mockRepo.claimPinTry as ReturnType<typeof vi.fn>).mockImplementation(
+      async (_userId: string, maxTries: number, now: Date) => {
+        if (childRecord.lockedUntil && childRecord.lockedUntil <= now) {
+          childRecord.failedPinCount = 0;
+          childRecord.lockedUntil = null;
+        }
+        if (childRecord.lockedUntil || childRecord.failedPinCount >= maxTries) return false;
+        childRecord.failedPinCount += 1;
+        return true;
+      },
+    );
+    (mockRepo.lockIfNoTriesLeft as ReturnType<typeof vi.fn>).mockImplementation(
+      async (_userId: string, maxTries: number, lockedUntil: Date) => {
+        if (childRecord.failedPinCount >= maxTries) childRecord.lockedUntil ??= lockedUntil;
+        return childRecord.lockedUntil;
+      },
+    );
     (mockRepo.updateChildPinLockState as ReturnType<typeof vi.fn>).mockImplementation(
       async (_userId: string, count: number, lockedUntil: Date | null) => {
         childRecord.failedPinCount = count;

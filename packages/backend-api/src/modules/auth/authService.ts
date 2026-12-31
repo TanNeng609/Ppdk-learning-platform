@@ -107,29 +107,20 @@ export class AuthService {
       };
     }
 
-    const currentTime = this.now();
-    if (child.lockedUntil && child.lockedUntil.getTime() > currentTime.getTime()) {
-      return {
-        ok: false,
-        status: 423,
-        error: 'Locked',
-        message: CHILD_LOCKED_MESSAGE,
-        lockedUntil: child.lockedUntil.toISOString(),
-      };
-    }
+    // Each try is counted before the PIN is checked, so many tries at once cannot pass the limit.
+    const { maxFailedPinAttempts, pinLockoutDurationMs } = securityConfig;
+    const now = this.now();
+    const lockEnd = new Date(now.getTime() + pinLockoutDurationMs);
+    const mayTry = await this.repo.claimPinTry(child.userId, maxFailedPinAttempts, now);
+    const pinMatches = mayTry && (await bcrypt.compare(pin.trim(), child.pinHash));
 
-    // If a prior lockout has already expired, restart the counter from 0.
-    const effectiveFailedCount =
-      child.lockedUntil && child.lockedUntil.getTime() <= currentTime.getTime()
-        ? 0
-        : child.failedPinCount;
-
-    const pinMatches = await bcrypt.compare(pin.trim(), child.pinHash);
     if (!pinMatches) {
-      const nextFailedCount = effectiveFailedCount + 1;
-      if (nextFailedCount >= securityConfig.maxFailedPinAttempts) {
-        const lockedUntil = new Date(currentTime.getTime() + securityConfig.pinLockoutDurationMs);
-        await this.repo.updateChildPinLockState(child.userId, nextFailedCount, lockedUntil);
+      const lockedUntil = await this.repo.lockIfNoTriesLeft(
+        child.userId,
+        maxFailedPinAttempts,
+        lockEnd,
+      );
+      if (lockedUntil) {
         return {
           ok: false,
           status: 423,
@@ -138,8 +129,6 @@ export class AuthService {
           lockedUntil: lockedUntil.toISOString(),
         };
       }
-
-      await this.repo.updateChildPinLockState(child.userId, nextFailedCount, null);
       return {
         ok: false,
         status: 401,
@@ -148,9 +137,7 @@ export class AuthService {
       };
     }
 
-    if (child.failedPinCount !== 0 || child.lockedUntil !== null) {
-      await this.repo.updateChildPinLockState(child.userId, 0, null);
-    }
+    await this.repo.updateChildPinLockState(child.userId, 0, null);
 
     const user: AuthUser = {
       id: child.user.id,
